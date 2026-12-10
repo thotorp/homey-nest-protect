@@ -1,6 +1,6 @@
 {
   "id": "com.thomastorp.nest-protect",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "compatibility": ">=12.2.0",
   "sdk": 3,
   "platforms": [
@@ -652,6 +652,94 @@
                 "no": "Wi-Fi"
               },
               "value": "—"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "temperature_sensor",
+      "name": {
+        "en": "Nest Temperature Sensor",
+        "no": "Nest temperatursensor"
+      },
+      "class": "sensor",
+      "capabilities": [
+        "measure_temperature",
+        "measure_battery"
+      ],
+      "capabilitiesOptions": {
+        "measure_temperature": {
+          "decimals": 1
+        }
+      },
+      "energy": {
+        "batteries": [
+          "CR2"
+        ]
+      },
+      "platforms": [
+        "local"
+      ],
+      "connectivity": [
+        "cloud"
+      ],
+      "images": {
+        "small": "/drivers/temperature_sensor/assets/images/small.png",
+        "large": "/drivers/temperature_sensor/assets/images/large.png",
+        "xlarge": "/drivers/temperature_sensor/assets/images/xlarge.png"
+      },
+      "pair": [
+        {
+          "id": "list_devices",
+          "template": "list_devices",
+          "navigation": {
+            "next": "add_devices"
+          }
+        },
+        {
+          "id": "add_devices",
+          "template": "add_devices"
+        }
+      ],
+      "settings": [
+        {
+          "type": "group",
+          "label": {
+            "en": "Sensor",
+            "no": "Sensor"
+          },
+          "children": [
+            {
+              "id": "serial",
+              "type": "label",
+              "label": {
+                "en": "Serial number",
+                "no": "Serienummer"
+              },
+              "value": "—"
+            },
+            {
+              "id": "model",
+              "type": "label",
+              "label": {
+                "en": "Model",
+                "no": "Modell"
+              },
+              "value": "—"
+            },
+            {
+              "id": "lastReport",
+              "type": "label",
+              "label": {
+                "en": "Last report",
+                "no": "Sist rapportert"
+              },
+              "value": "—",
+              "hint": {
+                "en": "When the sensor last reported to Nest. If this gets old, the sensor is marked unavailable; check its battery.",
+                "no": "Når sensoren sist rapporterte til Nest. Blir dette gammelt, merkes sensoren utilgjengelig; sjekk batteriet."
+              }
             }
           ]
         }

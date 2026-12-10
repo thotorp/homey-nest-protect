@@ -9,7 +9,9 @@
     "pairNoConnection": "Homey cannot reach Nest right now. Check your internet connection, and that the issue token and cookie in the app settings are still valid.",
     "noDevices": "No Nest Protect devices were found on this account.",
     "disconnected": "No connection to Nest.",
-    "deviceGone": "This device is no longer on the Nest account."
+    "deviceGone": "This device is no longer on the Nest account.",
+    "noSensors": "No Nest Temperature Sensors were found on this account.",
+    "sensorStale": "This sensor has not reported to Nest for several hours. Check its battery."
   },
   "settings": {
     "title": "Nest Protect",

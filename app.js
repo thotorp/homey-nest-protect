@@ -7,6 +7,7 @@ const { NestClient, subscribeObjects, mergeBuckets } = require('./lib/nest-clien
 const { NestAuthError } = require('./lib/nest-auth');
 const { parseTopaz, alarms, combinedAlarms } = require('./lib/topaz');
 const { buildWhereMap, deviceLabel, whereIdOf } = require('./lib/where');
+const { isSensorBucket, parseKryptonite, ageMinutes } = require('./lib/kryptonite');
 const {
   SETTING_ISSUE_TOKEN, SETTING_COOKIE, readSettings, validate, backoffMs,
 } = require('./lib/protect-config');
@@ -90,6 +91,11 @@ class NestProtectApp extends Homey.App {
     this._away = null;
     this._whereMap = new Map();
     this._states = new Map();
+    // Temperatursensorene holdes helt adskilt fra varslerne. Alarmlogikken skal
+    // aldri se dem, og en sensor uten røykfelt skal ikke kunne leses som en
+    // varsler med ukjent alarmtilstand.
+    this._sensorBuckets = [];
+    this._sensorStates = new Map();
     // Ukjent, ikke frakoblet. Startet vi med `false`, ville den aller første
     // mislykkede tilkoblingen ikke telle som en overgang — setConnected
     // returnerer tidlig på uendret verdi. Da ble enhetene aldri merket
@@ -212,6 +218,8 @@ class NestProtectApp extends Homey.App {
     this._buckets = [];
     this._structure = null;
     this._away = null;
+    this._sensorBuckets = [];
+    this._sensorStates = new Map();
     this._launchedAt = 0;
     this._reauths = 0;
 
@@ -310,9 +318,19 @@ class NestProtectApp extends Homey.App {
     // revisjonslista slik at en Home/Away-endring også vekker subscriben.
     this._structure = all.find((b) => String(b.object_key || '').startsWith('structure.')) || null;
     this._captureStructure(all);
+    this._sensorBuckets = all.filter(isSensorBucket);
     this._launchedAt = Date.now();
     this.log(`Fetched ${this._buckets.length} alarm(s)`);
+    if (this._sensorBuckets.length > 0) {
+      this.log(`Fetched ${this._sensorBuckets.length} temperature sensor(s)`);
+      // Bare feltnavnene, ikke verdiene. Ingen av oss har en slik sensor, så
+      // dette er det første ekte innsynet i hva bøtta inneholder.
+      for (const bucket of this._sensorBuckets) {
+        this.log(`[sensor] ${bucket.object_key} fields: ${Object.keys(bucket.value || {}).sort().join(', ')}`);
+      }
+    }
     this.publish();
+    this.publishSensors();
   }
 
   // Plukker structure-bøtta ut av en samling bøtter og oppdaterer Home/Away.
@@ -352,7 +370,13 @@ class NestProtectApp extends Homey.App {
       // Structure-bøtta er med i revisjonslista slik at en Home/Away-endring
       // også vekker subscriben — ellers ville Nest aldri fortalt oss at huset
       // ble borte.
-      const watched = this._structure ? [...this._buckets, this._structure] : this._buckets;
+      // Sensorbøttene er med av samme grunn: uten dem ville en ny temperatur
+      // aldri vekket subscriben.
+      const watched = [
+        ...this._buckets,
+        ...(this._structure ? [this._structure] : []),
+        ...this._sensorBuckets,
+      ];
       result = await client.subscribe(subscribeObjects(watched), {
         signal: this._abort.signal,
       });
@@ -384,16 +408,24 @@ class NestProtectApp extends Homey.App {
     const topazChanges = result.buckets.filter((b) => String(b.object_key || '').startsWith('topaz.'));
     const structureChanges = result.buckets.filter((b) => String(b.object_key || '').startsWith('structure.'));
 
+    const sensorChanges = result.buckets.filter(isSensorBucket);
+
     let awayChanged = false;
     if (structureChanges.length) {
       this._structure = mergeBuckets(this._structure ? [this._structure] : [], structureChanges)[0];
       awayChanged = this._captureStructure(structureChanges);
     }
 
+    // Sensorene publiseres for seg, uten å røre varslerne.
+    if (sensorChanges.length) {
+      this._sensorBuckets = mergeBuckets(this._sensorBuckets, sensorChanges);
+      this.publishSensors();
+    }
+
     if (topazChanges.length === 0) {
       // Ingen alarmendring, men ble huset borte/hjemme må flisene oppdateres.
       if (awayChanged) this.publish();
-      else this.log(`${result.buckets.length} non-alarm change(s) received`);
+      else if (sensorChanges.length === 0) this.log(`${result.buckets.length} non-alarm change(s) received`);
       return;
     }
 
@@ -491,6 +523,29 @@ class NestProtectApp extends Homey.App {
 
   states() {
     return this._states;
+  }
+
+  // Samme mønster som publish(), men for temperatursensorene og på en egen
+  // hendelse, så varslerne aldri får en sensor i fanget.
+  publishSensors() {
+    this._sensorStates = new Map();
+
+    for (const bucket of this._sensorBuckets) {
+      const state = parseKryptonite(bucket);
+      if (!state.id) continue;
+      const label = deviceLabel(state, this._whereMap, whereIdOf(bucket));
+      this._sensorStates.set(state.id, { state, label });
+      // Testversjon: alderen er det vi trenger for å sette grensen for når en
+      // sensor regnes som død. Temperatur og batteri er ikke hemmelige.
+      this.log(`[sensor] ${label}: ${state.temperature} °C, battery ${state.battery} %, `
+        + `reported ${ageMinutes(state)} min ago`);
+    }
+
+    this.protect.emit('sensors', this._sensorStates);
+  }
+
+  sensors() {
+    return this._sensorStates;
   }
 
   // true, false, eller null før første forsøk er gjort. Enhetene spør om denne
@@ -611,6 +666,13 @@ class NestProtectApp extends Homey.App {
         wired: state.wired,
         voltage: state.batteryMillivolt ? state.batteryMillivolt / 1000 : null,
         replaceBy: state.replaceBy,
+      })),
+      sensors: [...this._sensorStates.values()].map(({ state, label }) => ({
+        id: state.id,
+        label,
+        model: state.model,
+        battery: state.battery,
+        lastUpdatedAt: state.lastUpdatedAt,
       })),
     };
   }
