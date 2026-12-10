@@ -157,11 +157,17 @@ function makeDevice(app, id = '22AA01AC1234ABCD') {
   device.available = true;
   device.unavailableReason = null;
   device.settings = {};
+  device.fired = [];
   device.homey = {
     app,
     __: (key) => key,
-    setInterval: () => 1,
+    setInterval: (fn) => { device.tick = fn; return 1; },
     clearInterval() {},
+    flow: {
+      getDeviceTriggerCard: (card) => ({
+        trigger: async (dev, tokens) => { device.fired.push([card, tokens]); },
+      }),
+    },
     i18n: { getLanguage: () => 'en' },
     clock: { getTimezone: () => 'Europe/Oslo' },
   };
@@ -240,4 +246,96 @@ test('mistet forbindelse og tilbake gjør enheten tilgjengelig igjen', async () 
   app.protect.emit('connection', true);
   await device._chain;
   assert.equal(device.available, true);
+});
+
+// ---- flow-kortene ----
+
+const freshMap = () => sensorMap(sensorBucket({ last_updated_at: Date.now() / 1000 }));
+const staleMap = () => sensorMap(sensorBucket({ last_updated_at: (Date.now() - STALE_AFTER_MS - 60000) / 1000 }));
+
+async function onlineDevice(app, initial) {
+  app.devicesOnline = () => true;
+  app._sensorStates = initial;
+  const device = makeDevice(app);
+  await device.onInit();
+  await device._chain;
+  return device;
+}
+
+test('en sensor som dør mens appen kjører, fyrer «sluttet å rapportere» én gang', async () => {
+  const app = makeApp();
+  const device = await onlineDevice(app, freshMap());
+
+  // Samme måling, men nå eldre enn grensen: slik ser en død sensor ut.
+  device._state = staleMap().values().next().value.state;
+  device.tick();
+  await device._chain;
+  device.tick();
+  await device._chain;
+
+  assert.deepEqual(device.fired.map(([card]) => card), ['sensor_stopped_reporting']);
+  assert.equal(device.isReporting(), false);
+});
+
+test('en ny måling etter stillhet fyrer «rapporterer igjen»', async () => {
+  const app = makeApp();
+  const device = await onlineDevice(app, freshMap());
+  device._state = staleMap().values().next().value.state;
+  device.tick();
+  await device._chain;
+
+  app.protect.emit('sensors', freshMap());
+  await device._chain;
+
+  assert.deepEqual(device.fired.map(([card]) => card), ['sensor_stopped_reporting', 'sensor_reporting_again']);
+  assert.equal(device.available, true);
+});
+
+test('en sensor som alt var død ved oppstart, fyrer ingenting', async () => {
+  const app = makeApp();
+  const device = await onlineDevice(app, staleMap());
+  device.tick();
+  await device._chain;
+
+  assert.deepEqual(device.fired, []);
+  assert.equal(device.available, false);
+});
+
+test('et langt brudd mot Nest fyrer ingen kort for en sensor som aldri sluttet', async () => {
+  const app = makeApp();
+  const device = await onlineDevice(app, freshMap());
+
+  app.protect.emit('connection', false);
+  await device._chain;
+  // Etter bruddet er den lagrede målingen gammel fordi vi ikke har hørt fra
+  // Nest, ikke fordi sensoren er død.
+  device._state = staleMap().values().next().value.state;
+  app.protect.emit('connection', true);
+  await device._chain;
+  app.protect.emit('sensors', freshMap());
+  await device._chain;
+
+  assert.deepEqual(device.fired, []);
+  assert.equal(device.available, true);
+});
+
+test('temperaturbetingelsen sammenligner siste måling og svarer aldri null', () => {
+  const app = makeApp();
+  const listeners = {};
+  app.homey.flow = {
+    getTriggerCard: () => ({ registerRunListener() {}, trigger: async () => {} }),
+    getDeviceTriggerCard: () => ({ registerRunListener() {}, trigger: async () => {} }),
+    getConditionCard: (id) => ({ registerRunListener(fn) { listeners[id] = fn; } }),
+    getActionCard: () => ({ registerRunListener() {} }),
+  };
+  app.registerFlowCards();
+
+  const deviceWith = (value) => ({ getCapabilityValue: () => value });
+  const above = listeners.sensor_temperature_above;
+  assert.equal(above({ device: deviceWith(21.5), threshold: 21 }), true);
+  assert.equal(above({ device: deviceWith(21), threshold: 21 }), false);
+  assert.equal(above({ device: deviceWith(null), threshold: -50 }), false);
+
+  const reporting = listeners.sensor_is_reporting;
+  assert.equal(reporting({ device: { isReporting: () => true } }), true);
 });

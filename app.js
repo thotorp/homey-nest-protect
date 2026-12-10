@@ -713,6 +713,21 @@ class NestProtectApp extends Homey.App {
       .getConditionCard('is_present')
       .registerRunListener((args) => args.device.getCapabilityValue('presence') === true);
 
+    // Temperatursensorene. Homey lager selv kort for «endret seg» og «blir
+    // høyere/lavere enn», men ingen betingelse for temperatur, og «sluttet å
+    // rapportere» er appens eget begrep. Ingen måling ennå regnes som ikke
+    // over, av samme grunn som over: et kort skal ikke svare null.
+    this.homey.flow
+      .getConditionCard('sensor_temperature_above')
+      .registerRunListener((args) => {
+        const value = args.device.getCapabilityValue('measure_temperature');
+        return typeof value === 'number' && value > Number(args.threshold);
+      });
+
+    this.homey.flow
+      .getConditionCard('sensor_is_reporting')
+      .registerRunListener((args) => args.device.isReporting());
+
     // Varselnivået har ingen capability å henge på, siden Homey ikke skiller
     // «nesten» fra «nå». Enheten utløser kortet selv når nivået endrer seg.
     // getDeviceTriggerCard, ikke getTriggerCard: kortet har et device-argument

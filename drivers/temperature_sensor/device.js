@@ -13,6 +13,11 @@ class TemperatureSensorDevice extends Homey.Device {
     this._id = String(this.getData().id);
     this._state = null;
     this._connected = true;
+    // Om sensoren sist ble vurdert som stille. null = ikke vurdert ennå, så
+    // første vurdering etter oppstart blir et utgangspunkt og ikke en overgang.
+    // Uten det ville en sensor som allerede var død, fyrt «sluttet å
+    // rapportere» ved hver omstart av appen.
+    this._stale = null;
 
     // I kø, som for varslerne: to tette oppdateringer skal ikke overlappe.
     this._chain = Promise.resolve();
@@ -24,8 +29,11 @@ class TemperatureSensorDevice extends Homey.Device {
 
     this._onConnection = (connected) => {
       this._connected = connected;
+      // Ingen kort herfra. Rett etter et langt brudd er målingen vi har gammel
+      // fordi vi ikke har hørt fra Nest, ikke fordi sensoren er død. Ny data
+      // eller neste timersjekk avgjør det.
       this._chain = this._chain
-        .then(() => this._refreshAvailability())
+        .then(() => this._refreshAvailability({ fire: false }))
         .catch((error) => this.error('Could not update availability', error));
     };
 
@@ -86,22 +94,40 @@ class TemperatureSensorDevice extends Homey.Device {
 
   // Tilgjengelig bare når forbindelsen er oppe, sensoren finnes, og målingen
   // ikke er for gammel. Kalles både ved ny data og fra timeren.
-  async _refreshAvailability() {
+  async _refreshAvailability({ fire = true } = {}) {
     if (!this._connected) {
       await this.setUnavailable(this.homey.__('error.disconnected'));
       return;
     }
     if (!this._state) return;
 
-    if (isStale(this._state) === true) {
-      if (this.getAvailable()) {
-        this.log(`${this.getName()} has not reported since ${this._state.lastUpdatedAt}`);
-      }
+    const stale = isStale(this._state) === true;
+    const before = this._stale;
+    // Etter et brudd huskes ikke vurderingen. Ellers ville en gammel måling
+    // rett etter bruddet blitt utgangspunktet, og neste ferske måling hadde
+    // fyrt «rapporterer igjen» for en sensor som aldri sluttet.
+    if (fire) this._stale = stale;
+
+    if (stale) {
+      if (before !== true) this.log(`${this.getName()} has not reported since ${this._state.lastUpdatedAt}`);
+      if (fire && before === false) this._fire('sensor_stopped_reporting', { last_report: this.getSetting('lastReport') || '—' });
       await this.setUnavailable(this.homey.__('error.sensorStale'));
       return;
     }
 
+    if (fire && before === true) this._fire('sensor_reporting_again');
     await this.setAvailable();
+  }
+
+  // Svaret betingelseskortet gir. Ukjent rapporttid regnes som rapporterer,
+  // som i isStale: et felt Nest ikke sender, skal ikke gjøre alle sensorer døde.
+  isReporting() {
+    return Boolean(this._state) && isStale(this._state) !== true;
+  }
+
+  _fire(card, tokens = {}) {
+    this.homey.flow.getDeviceTriggerCard(card).trigger(this, tokens)
+      .catch((error) => this.error(`Could not fire ${card}`, error));
   }
 
   async _applyInfo(state) {
