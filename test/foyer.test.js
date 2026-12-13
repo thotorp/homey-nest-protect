@@ -8,7 +8,7 @@ const Module = require('module');
 const wire = require('../lib/protowire');
 const {
   parseHomeGraph, parseTraits, homeGraphRequest, traitsRequest,
-  homeGraphJspb, traitsJspb, FoyerClient, FoyerError, webCall,
+  homeGraphJspb, traitsJspb, FoyerClient, FoyerError, webCall, webErrorMessage,
 } = require('../lib/foyer');
 const { isProtect, deviceKey, foyerState } = require('../lib/foyer-protect');
 const { toCapabilities, alarms, STATUS_EMERGENCY } = require('../lib/topaz');
@@ -567,5 +567,34 @@ test('avvist issueToken i home.nest.com-modus: appen går rett til Google Home v
   assert.equal(app._mode, 'foyer');
   assert.ok(!slept.includes(30 * 60 * 1000), 'ingen halvtimes venting når cookie-veien virker');
   assert.ok(app.states().has('06CA01AC00000001'));
+});
+
+test('Googles feiltekst kuttes aldri midt i en adresse', () => {
+  const google = JSON.stringify([16, 'Request had invalid authentication credentials. Expected OAuth 2 access token, '
+    + 'login cookie or other valid authentication credential. See https://developers.google.com/identity/sign-in/web/devconsole-project.']);
+  const message = webErrorMessage(google);
+  assert.ok(!message.includes('developers.goo'), message);
+  assert.ok(!message.includes('http'), message);
+  assert.match(message, /^Request had invalid authentication credentials\./);
+  assert.ok(message.length <= 161);
+  assert.equal(webErrorMessage('<html>ikke json</html>'), null);
+});
+
+test('test av verdier: når begge veiene avvises, vises beskjeden som sier hva man skal gjøre', async () => {
+  const { NestClient } = require('../lib/nest-client');
+  const { NestAuthError } = require('../lib/nest-auth');
+  const app = makeApp();
+  app.homey.__ = (key) => key;
+  const original = NestClient.prototype.appLaunch;
+  NestClient.prototype.appLaunch = async () => {
+    throw new NestAuthError('Google says this session is signed out (USER_LOGGED_OUT).', { retryable: false, code: 'USER_LOGGED_OUT' });
+  };
+  const fake = fakeFetch(() => ({ status: 401, body: JSON.stringify([16, 'Request had invalid authentication credentials.']) }));
+  try {
+    await assert.rejects(app.testCredentials({ issueToken: ISSUE_TOKEN, cookie: WEB_COOKIE }), /USER_LOGGED_OUT/);
+  } finally {
+    fake.restore();
+    NestClient.prototype.appLaunch = original;
+  }
 });
 

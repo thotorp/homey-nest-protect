@@ -946,8 +946,16 @@ class NestProtectApp extends Homey.App {
     // Rotasjoner fra testen lagres ikke: verdiene er ikke lagret ennå, og
     // lagringen etterpå skriver den innlimte cookien uansett.
     const foyer = new FoyerClient({ web: { apiKey, getCookie: () => cookie } });
-    const devices = (await foyer.devices()).filter(isProtect);
-    return { deviceCount: devices.length, via: 'googlehome' };
+    try {
+      const devices = (await foyer.devices()).filter(isProtect);
+      return { deviceCount: devices.length, via: 'googlehome' };
+    } catch (foyerError) {
+      // Avviser begge veiene innloggingen, er økten selv borte. Da er
+      // beskjeden fra issueToken-steget den som sier hva brukeren skal gjøre
+      // («lim inn ferske verdier»); Google Homes egen tekst gjør ikke det.
+      if (nestError && foyerError.auth) throw nestError;
+      throw foyerError;
+    }
   }
 
   registerFlowCards() {
