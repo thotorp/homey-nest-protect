@@ -64,7 +64,7 @@ https://github.com/torp93/homey-nest-protect/blob/main/browser-extension/PRIVACY
 
 # addons.mozilla.org listing (Firefox)
 
-Submitted 23 September 2026 as version 0.3.0. Version 0.4.0 (submitted 13 December
+Submitted 23 September 2026 as version 0.3.0. Version 0.4.0 (submitted and approved 13 December
 2026) adds the capture from home.google.com, for setups after home.nest.com
 closes on 25 January 2027. Build with `node build.js` and
 upload `dist/nest-protect-setup-helper-firefox-<version>.zip`. Platforms:
