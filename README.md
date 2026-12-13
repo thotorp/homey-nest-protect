@@ -56,6 +56,19 @@ an hour without activity before switching to Away, and is quick back to Home.
 Flow cards fire when the house becomes Home or Away. Nest sends no real-time
 motion from a Protect through this API.
 
+## Nest Temperature Sensors
+
+Since 1.5.0, Nest Temperature Sensors can be added as their own devices, with
+`measure_temperature` and `measure_battery`. They arrive through the same
+connection as the Protects, in Nest's `kryptonite` bucket, and are kept entirely
+apart from the alarm logic.
+
+Nest keeps serving a sensor's last reading after it stops reporting, for
+example on a flat battery. The app reads `last_updated_at` and marks a sensor
+unavailable once it has been silent for six hours, rather than showing a frozen
+temperature as if it were live. The limit is deliberately generous until real
+reporting intervals are known.
+
 ## Authentication
 
 Google removed API-key access, so the only way in is a session cookie plus the

@@ -388,6 +388,56 @@
             "filter": "driver_id=protect"
           }
         ]
+      },
+      {
+        "id": "sensor_stopped_reporting",
+        "title": {
+          "en": "Stopped reporting",
+          "no": "Sluttet å rapportere"
+        },
+        "hint": {
+          "en": "Fires when the sensor has not reported to Nest for six hours, usually because of a flat battery. The sensor is then marked unavailable.",
+          "no": "Fyrer når sensoren ikke har rapportert til Nest på seks timer, som regel fordi batteriet er flatt. Sensoren merkes da utilgjengelig."
+        },
+        "tokens": [
+          {
+            "name": "last_report",
+            "type": "string",
+            "title": {
+              "en": "Last report",
+              "no": "Sist rapportert"
+            },
+            "example": {
+              "en": "10/12/2026, 18:05",
+              "no": "10.12.2026, 18:05"
+            }
+          }
+        ],
+        "args": [
+          {
+            "name": "device",
+            "type": "device",
+            "filter": "driver_id=temperature_sensor"
+          }
+        ]
+      },
+      {
+        "id": "sensor_reporting_again",
+        "title": {
+          "en": "Started reporting again",
+          "no": "Rapporterer igjen"
+        },
+        "hint": {
+          "en": "Fires when a sensor that had stopped reporting sends a new reading.",
+          "no": "Fyrer når en sensor som hadde sluttet å rapportere, sender en ny måling."
+        },
+        "args": [
+          {
+            "name": "device",
+            "type": "device",
+            "filter": "driver_id=temperature_sensor"
+          }
+        ]
       }
     ],
     "actions": [
@@ -422,6 +472,55 @@
             "name": "device",
             "type": "device",
             "filter": "driver_id=protect"
+          }
+        ]
+      },
+      {
+        "id": "sensor_temperature_above",
+        "title": {
+          "en": "Temperature !{{is|is not}} above…",
+          "no": "Temperaturen !{{er|er ikke}} over…"
+        },
+        "titleFormatted": {
+          "en": "Temperature !{{is|is not}} above [[threshold]] °C",
+          "no": "Temperaturen !{{er|er ikke}} over [[threshold]] °C"
+        },
+        "hint": {
+          "en": "Compares the latest reading. A sensor with no reading yet counts as not above.",
+          "no": "Sammenligner siste måling. En sensor uten måling ennå regnes som ikke over."
+        },
+        "args": [
+          {
+            "name": "device",
+            "type": "device",
+            "filter": "driver_id=temperature_sensor"
+          },
+          {
+            "name": "threshold",
+            "type": "number",
+            "step": 0.5,
+            "placeholder": {
+              "en": "21",
+              "no": "21"
+            }
+          }
+        ]
+      },
+      {
+        "id": "sensor_is_reporting",
+        "title": {
+          "en": "The sensor !{{is|is not}} reporting",
+          "no": "Sensoren !{{rapporterer|rapporterer ikke}}"
+        },
+        "hint": {
+          "en": "Not reporting means no reading has reached Nest for six hours.",
+          "no": "Rapporterer ikke betyr at ingen måling har nådd Nest på seks timer."
+        },
+        "args": [
+          {
+            "name": "device",
+            "type": "device",
+            "filter": "driver_id=temperature_sensor"
           }
         ]
       }
@@ -652,6 +751,94 @@
                 "no": "Wi-Fi"
               },
               "value": "—"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "temperature_sensor",
+      "name": {
+        "en": "Nest Temperature Sensor",
+        "no": "Nest temperatursensor"
+      },
+      "class": "sensor",
+      "capabilities": [
+        "measure_temperature",
+        "measure_battery"
+      ],
+      "capabilitiesOptions": {
+        "measure_temperature": {
+          "decimals": 1
+        }
+      },
+      "energy": {
+        "batteries": [
+          "CR2"
+        ]
+      },
+      "platforms": [
+        "local"
+      ],
+      "connectivity": [
+        "cloud"
+      ],
+      "images": {
+        "small": "/drivers/temperature_sensor/assets/images/small.png",
+        "large": "/drivers/temperature_sensor/assets/images/large.png",
+        "xlarge": "/drivers/temperature_sensor/assets/images/xlarge.png"
+      },
+      "pair": [
+        {
+          "id": "list_devices",
+          "template": "list_devices",
+          "navigation": {
+            "next": "add_devices"
+          }
+        },
+        {
+          "id": "add_devices",
+          "template": "add_devices"
+        }
+      ],
+      "settings": [
+        {
+          "type": "group",
+          "label": {
+            "en": "Sensor",
+            "no": "Sensor"
+          },
+          "children": [
+            {
+              "id": "serial",
+              "type": "label",
+              "label": {
+                "en": "Serial number",
+                "no": "Serienummer"
+              },
+              "value": "—"
+            },
+            {
+              "id": "model",
+              "type": "label",
+              "label": {
+                "en": "Model",
+                "no": "Modell"
+              },
+              "value": "—"
+            },
+            {
+              "id": "lastReport",
+              "type": "label",
+              "label": {
+                "en": "Last report",
+                "no": "Sist rapportert"
+              },
+              "value": "—",
+              "hint": {
+                "en": "When the sensor last reported to Nest. If this gets old, the sensor is marked unavailable; check its battery.",
+                "no": "Når sensoren sist rapporterte til Nest. Blir dette gammelt, merkes sensoren utilgjengelig; sjekk batteriet."
+              }
             }
           ]
         }

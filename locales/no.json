@@ -9,7 +9,9 @@
     "pairNoConnection": "Homey får ikke kontakt med Nest akkurat nå. Sjekk internettforbindelsen, og at issue token og cookie i appinnstillingene fortsatt er gyldige.",
     "noDevices": "Fant ingen Nest Protect på denne kontoen.",
     "disconnected": "Ingen forbindelse til Nest.",
-    "deviceGone": "Denne enheten finnes ikke lenger på Nest-kontoen."
+    "deviceGone": "Denne enheten finnes ikke lenger på Nest-kontoen.",
+    "noSensors": "Fant ingen Nest temperatursensorer på denne kontoen.",
+    "sensorStale": "Sensoren har ikke rapportert til Nest på flere timer. Sjekk batteriet."
   },
   "settings": {
     "title": "Nest Protect",
