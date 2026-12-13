@@ -72,7 +72,10 @@ class ProtectDevice extends Homey.Device {
     await this.setAvailable();
 
     const { state } = entry;
-    await this._migrate(state);
+    // Fra Google Home vet vi for lite til å legge til eller fjerne
+    // capabilities. Et feiltolket felt der skulle ikke kunne ta Hjemme-flisen
+    // og historikken dens med seg.
+    if (state.source !== 'foyer') await this._migrate(state);
 
     const caps = toCapabilities(state);
 
@@ -118,6 +121,7 @@ class ProtectDevice extends Homey.Device {
   // batteridrevne modellen med sine seks AA. De nettdrevne har bare tre, som
   // reserve — så de rettes opp her i stedet for å påstå dobbelt forbruk.
   async _applyEnergy(state) {
+    if (state.wired === null || state.wired === undefined) return;
     const batteries = state.wired ? ['AA', 'AA', 'AA'] : ['AA', 'AA', 'AA', 'AA', 'AA', 'AA'];
     const current = this.getEnergy() || {};
     if (JSON.stringify(current.batteries) === JSON.stringify(batteries)) return;
@@ -217,7 +221,12 @@ class ProtectDevice extends Homey.Device {
       checkWifi: mark(checks.wifi),
     };
 
+    // Google Home vet ikke serienummer, modell, testene eller når Nest sist
+    // skrev noe. Der oppdateres bare det den faktisk oppgir, så resten av
+    // opplysningene fra home.nest.com blir stående i stedet for å bli «—».
+    const fromFoyer = ['software', 'replaceBy', 'checkBattery', 'power'];
     const changed = Object.entries(wanted)
+      .filter(([key]) => state.source !== 'foyer' || fromFoyer.includes(key))
       .filter(([key, value]) => this.getSetting(key) !== value);
 
     if (changed.length === 0) return;

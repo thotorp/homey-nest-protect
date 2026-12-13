@@ -7,6 +7,8 @@ const { NestClient, subscribeObjects, mergeBuckets } = require('./lib/nest-clien
 const { NestAuthError } = require('./lib/nest-auth');
 const { parseTopaz, alarms, combinedAlarms } = require('./lib/topaz');
 const { buildWhereMap, deviceLabel, whereIdOf } = require('./lib/where');
+const { FoyerClient, FoyerError } = require('./lib/foyer');
+const { isProtect, deviceKey, foyerState } = require('./lib/foyer-protect');
 const {
   SETTING_ISSUE_TOKEN, SETTING_COOKIE, readSettings, validate, backoffMs,
 } = require('./lib/protect-config');
@@ -75,6 +77,39 @@ const SUBSCRIBE_DEADLINE_MS = 4 * 60 * 1000;
 // forbindelse; flere på rad betyr at noe ikke fester seg.
 const MAX_CONSECUTIVE_REAUTHS = 3;
 
+// ---- Google Home (Foyer) ----
+//
+// Google stenger home.nest.com 25.01.2027. Appen henter fortsatt alt derfra så
+// lenge det svarer, fordi long-pollen der gir alarmer på sekundet og mer data.
+// Slutter det å svare, går appen over til Google Homes egen backend med det
+// samme Google-tokenet, og prøver home.nest.com igjen en gang i timen.
+
+// Hvor ofte alarmtilstanden hentes fra Google Home. Foyer har ingen long-poll,
+// så dette er forsinkelsen på et varsel i Homey. Varslerne selv uler uansett
+// med en gang og varsler hverandre.
+const FOYER_POLL_MS = 15 * 1000;
+
+// Enhetslista endres sjelden og koster mer å hente enn tilstanden.
+const FOYER_DEVICES_INTERVAL_MS = 60 * 60 * 1000;
+
+// Hvor mange feil mot home.nest.com på rad før vi prøver Google Home. Lavt nok
+// til at byttet skjer innen et par minutter, høyt nok til at et kort
+// nettverkshikk ikke flytter appen over.
+const FOYER_AFTER_FAILURES = 3;
+
+// Hvor ofte vi prøver home.nest.com igjen fra Google Home-modus.
+const NEST_RETRY_MS = 60 * 60 * 1000;
+
+// Innstillingen som tvinger Google Home-modus, til testing før stengingen.
+// 'auto' (standard) eller 'googlehome'. Ingen knapp i innstillingene ennå.
+const SETTING_CONNECTION_MODE = 'connectionMode';
+
+// Koblingen fra enhetsnøkkel (18B430…) til serienummeret Homey-enhetene har
+// som id. Lagres mens home.nest.com svarer, siden Foyer ikke oppgir
+// serienummeret, og uten den ville varslerne blitt nye enheter i Homey og
+// tatt flowene og historikken med seg.
+const SETTING_DEVICE_KEYS = 'deviceKeys';
+
 class NestProtectApp extends Homey.App {
   async onInit() {
     // Én forbindelse for hele appen. Sju enheter som hver holdt sin egen
@@ -119,11 +154,23 @@ class NestProtectApp extends Homey.App {
     this._cookieRotations = 0;
     this._cookieRotatedAt = null;
 
+    // Hvilken vei dataene kommer: 'nest' (home.nest.com) eller 'foyer'
+    // (Google Home). Starter alltid på home.nest.com, se FOYER_AFTER_FAILURES.
+    this._mode = 'nest';
+    this._foyer = null;
+    this._foyerDevices = [];
+    this._foyerDevicesAt = 0;
+    this._nestRetryAt = 0;
+
     this.registerFlowCards();
 
     // Nye verdier krever ny innlogging. Vi river ned og bygger opp igjen i
     // stedet for å forsøke å reparere en økt som tilhører en annen konto.
     this.homey.settings.on('set', (key) => {
+      if (key === SETTING_CONNECTION_MODE) {
+        this.scheduleRestart();
+        return;
+      }
       if (key !== SETTING_ISSUE_TOKEN && key !== SETTING_COOKIE) return;
       // Vår egen roterte cookie er ikke en endring brukeren gjorde, og skal
       // ikke rive ned en fungerende økt.
@@ -214,6 +261,11 @@ class NestProtectApp extends Homey.App {
     this._away = null;
     this._launchedAt = 0;
     this._reauths = 0;
+    this._mode = 'nest';
+    this._foyer = null;
+    this._foyerDevices = [];
+    this._foyerDevicesAt = 0;
+    this._nestRetryAt = 0;
 
     // Nye innstillinger kan peke på en annen Nest-konto. Da hører hverken
     // enhetene eller romnavnene hjemme lenger, og de må ut før den nye
@@ -245,6 +297,29 @@ class NestProtectApp extends Homey.App {
     while (!this._stopped) {
       try {
         const client = this.client();
+
+        if (this._usingFoyer()) {
+          // En gang i timen ser vi om home.nest.com er tilbake. Den gir
+          // alarmer på sekundet, så den er å foretrekke når den svarer.
+          if (!this._foyerForced() && Date.now() >= this._nestRetryAt) {
+            this._nestRetryAt = Date.now() + NEST_RETRY_MS;
+            try {
+              await this._launch(client);
+              this._mode = 'nest';
+              this.log('home.nest.com answers again, switching back from Google Home');
+              attempt = 0;
+              this.setConnected(true);
+              continue;
+            } catch (error) {
+              this.log(`home.nest.com still unavailable (${error.message}), staying on Google Home`);
+            }
+          }
+          await this._pollFoyer(client);
+          attempt = 0;
+          this.setConnected(true);
+          await this._sleep(FOYER_POLL_MS);
+          continue;
+        }
 
         const stale = Date.now() - this._launchedAt > RELAUNCH_INTERVAL_MS;
         if (this._buckets.length === 0 || stale) {
@@ -285,6 +360,28 @@ class NestProtectApp extends Homey.App {
           continue;
         }
 
+        // Svarer ikke home.nest.com etter noen forsøk, men Google gir oss
+        // fortsatt et token, prøver vi Google Home. Det er slik appen
+        // overlever stengingen 25.01.2027 uten at noen må gjøre noe.
+        if (this._mode === 'nest' && attempt >= FOYER_AFTER_FAILURES && this._client) {
+          try {
+            await this._pollFoyer(this._client);
+            this._mode = 'foyer';
+            this._nestRetryAt = Date.now() + NEST_RETRY_MS;
+            this.log(`home.nest.com failed ${attempt} times in a row (${error.message}); switched to Google Home`);
+            attempt = 0;
+            this.setConnected(true);
+            await this._sleep(FOYER_POLL_MS);
+            continue;
+          } catch (foyerError) {
+            this.error(`Google Home is not reachable either (${foyerError.message})`);
+          }
+        }
+
+        // Feiler Google Home med avvist innlogging, hentes tokenet på nytt
+        // neste runde i stedet for å bruke det samme avviste igjen.
+        if (error instanceof FoyerError && error.auth && this._client) this._client.invalidate();
+
         // Etter noen feil på rad slutter vi å stole på transport-verten og
         // henter alt på nytt. app_launch gir en fersk adresse, og det er den
         // eneste veien ut når den gamle er tatt ut av drift.
@@ -300,6 +397,87 @@ class NestProtectApp extends Homey.App {
         await this._sleep(wait);
       }
     }
+  }
+
+  // ---- Google Home (Foyer) ----
+
+  _foyerForced() {
+    return this.homey.settings.get(SETTING_CONNECTION_MODE) === 'googlehome';
+  }
+
+  _usingFoyer() {
+    return this._foyerForced() || this._mode === 'foyer';
+  }
+
+  _foyerClient(client) {
+    if (!this._foyer || this._foyer.nestClient !== client) {
+      this._foyer = new FoyerClient({ getAccessToken: () => client.googleAccessToken() });
+      this._foyer.nestClient = client;
+    }
+    return this._foyer;
+  }
+
+  // Én runde mot Google Home: enhetslista når den er gammel, tilstanden hver
+  // gang. Kaster ved feil, som _launch og _listen, så løkka håndterer det likt.
+  async _pollFoyer(client) {
+    const foyer = this._foyerClient(client);
+
+    if (this._foyerDevices.length === 0 || Date.now() - this._foyerDevicesAt > FOYER_DEVICES_INTERVAL_MS) {
+      const devices = (await foyer.devices()).filter(isProtect);
+      this._foyerDevices = devices;
+      this._foyerDevicesAt = Date.now();
+      // Home/Away finnes ikke i Foyer ennå. Ukjent er ærligere enn å la
+      // forrige kjente verdi stå som om den var fersk.
+      this._away = null;
+      this.log(`Google Home: ${devices.length} alarm(s)`);
+    }
+
+    if (this._foyerDevices.length === 0) {
+      this.publishFoyer(new Map());
+      return;
+    }
+
+    const traits = await foyer.traits(this._foyerDevices.map((device) => device.uuid));
+    this.publishFoyer(traits);
+  }
+
+  publishFoyer(traits) {
+    const serials = new Map(Object.entries(this.homey.settings.get(SETTING_DEVICE_KEYS) || {}));
+    const states = new Map();
+
+    for (const device of this._foyerDevices) {
+      // Mangler tilstanden for en enhet i dette svaret, hopper vi over den
+      // heller enn å melde den borte: et hull i ett svar er ikke en fjernet
+      // varsler.
+      if (!traits.has(device.uuid)) {
+        const objectKey = `topaz.${deviceKey(device)}`;
+        const known = [...this._states.values()].find(({ state }) => state.objectKey === objectKey);
+        if (known) states.set(known.state.id, known);
+        continue;
+      }
+      const state = foyerState(device, traits.get(device.uuid), serials);
+      if (!state.id) continue;
+      states.set(state.id, { state, label: state.name || state.room || state.id });
+    }
+
+    this._states = states;
+    this._lastUpdate = new Date().toISOString();
+    this._applyAnyAlarms();
+    this.protect.emit('states', this._states);
+  }
+
+  // Husker hvilket serienummer hver enhetsnøkkel hører til, mens home.nest.com
+  // fortsatt gir oss begge. Skriver bare når noe faktisk er nytt.
+  _rememberDeviceKeys() {
+    const known = this.homey.settings.get(SETTING_DEVICE_KEYS) || {};
+    const next = { ...known };
+    for (const { state } of this._states.values()) {
+      const key = String(state.objectKey || '').replace(/^topaz\./, '');
+      if (key && state.id && next[key] !== state.id) next[key] = state.id;
+    }
+    if (Object.keys(next).length === Object.keys(known).length
+      && Object.entries(next).every(([key, value]) => known[key] === value)) return;
+    this.homey.settings.set(SETTING_DEVICE_KEYS, next);
   }
 
   async _launch(client) {
@@ -449,6 +627,7 @@ class NestProtectApp extends Homey.App {
     }
 
     this._lastUpdate = new Date().toISOString();
+    this._rememberDeviceKeys();
     this._applyAnyAlarms();
     this.protect.emit('states', this._states);
   }
@@ -604,6 +783,9 @@ class NestProtectApp extends Homey.App {
       // rotasjonen faktisk gikk sin gang fram til bruddet.
       cookieRotations: this._cookieRotations,
       cookieRotatedAt: this._cookieRotatedAt,
+      // 'nest' eller 'googlehome', så en diagnoserapport viser hvilken vei
+      // dataene kom etter stengingen av home.nest.com.
+      backend: this._usingFoyer() ? 'googlehome' : 'nest',
       devices: [...this._states.values()].map(({ state, label }) => ({
         id: state.id,
         label,
