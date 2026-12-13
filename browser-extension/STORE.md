@@ -66,7 +66,9 @@ https://github.com/torp93/homey-nest-protect/blob/main/browser-extension/PRIVACY
 
 Submitted 23 September 2026 as version 0.3.0. Version 0.4.0 (submitted and approved 13 December
 2026) adds the capture from home.google.com, for setups after home.nest.com
-closes on 25 January 2027. Build with `node build.js` and
+closes on 25 January 2027. Version 0.4.1 (submitted 13 December 2026)
+hides the issue token row when only home.google.com was captured, and makes
+the Copy buttons report a missing value or clipboard error. Build with `node build.js` and
 upload `dist/nest-protect-setup-helper-firefox-<version>.zip`. Platforms:
 Firefox only, not Android. Source code submission: No (files are copied
 unchanged, nothing is minified or bundled).
