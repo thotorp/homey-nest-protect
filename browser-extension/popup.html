@@ -10,6 +10,10 @@
   ol { margin: 0 0 10px; padding-left: 18px; }
   button { font: inherit; padding: 6px 10px; border-radius: 6px; border: 1px solid #c8c8c8; background: #fff; cursor: pointer; }
   button.primary { background: #00afd8; border-color: #00afd8; color: #fff; }
+  /* .row setter display: flex, og det slår hidden-attributtet. Uten denne
+     regelen ble raden for issue token stående synlig med en død Kopier-knapp
+     når fangsten bare kom fra home.google.com. */
+  [hidden] { display: none !important; }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0; }
   .label { font-weight: 600; }
   .muted { color: #6b6b6b; font-size: 12px; }

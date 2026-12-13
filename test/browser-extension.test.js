@@ -112,3 +112,12 @@ test('cookie og nøkkel fra home.google.com består appens validering uten issue
   assert.deepEqual(config.validate({ issueToken: '', cookie, apiKey }), []);
 });
 
+
+// Popupen skjuler radene med hidden-attributtet, men .row setter display: flex
+// og ville slått det. Da sto raden for issue token synlig med en Kopier-knapp
+// som ikke gjorde noe når fangsten bare kom fra home.google.com.
+test('popup: hidden beats the display of .row', () => {
+  const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '../browser-extension/popup.html'), 'utf8');
+  assert.match(html, /\[hidden\]\s*\{\s*display:\s*none\s*!important;?\s*\}/);
+  for (const id of ['tokenRow', 'keyRow']) assert.match(html, new RegExp(`class="row" id="${id}"`));
+});
