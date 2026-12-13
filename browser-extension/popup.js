@@ -69,9 +69,20 @@
     };
   }
 
-  async function copy(text, what) {
-    await navigator.clipboard.writeText(text);
-    $('status').textContent = `${what} copied.`;
+  // Kopier-knappene gjorde tidligere ingenting når verdien manglet eller
+  // utklippstavla nektet: feilen havnet i en uhåndtert promise og brukeren så
+  // ingenting. Nå sier knappen alltid hva som skjedde.
+  async function copy(text, what, missing) {
+    if (!text) {
+      $('status').textContent = missing;
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      $('status').textContent = `${what} copied.`;
+    } catch (error) {
+      $('status').textContent = `Could not copy the ${what.toLowerCase()}: ${error.message}`;
+    }
   }
 
   async function render() {
@@ -131,17 +142,18 @@
 
   $('copyToken').addEventListener('click', async () => {
     const { issueToken } = choose(await captured());
-    if (issueToken) await copy(issueToken, 'Issue token');
+    await copy(issueToken, 'Issue token',
+      'No issue token yet. Only home.nest.com makes one; from home.google.com the cookie is enough.');
   });
 
   $('copyCookie').addEventListener('click', async () => {
     const { cookie } = choose(await captured());
-    if (hasSessionCookie(cookie)) await copy(cookie, 'Cookie');
+    await copy(cookie, 'Cookie', 'No usable cookie yet. Reload the page and open this window again.');
   });
 
   $('copyKey').addEventListener('click', async () => {
     const { apiKey } = choose(await captured());
-    if (apiKey) await copy(apiKey, 'Google Home API key');
+    await copy(apiKey, 'Google Home API key', 'No API key yet. Open home.google.com and wait for your home.');
   });
 
   $('clear').addEventListener('click', async () => {
