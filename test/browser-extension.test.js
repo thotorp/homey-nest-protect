@@ -6,6 +6,7 @@ const assert = require('node:assert');
 const {
   isIssueTokenUrl, cookieFromHeaders, hasSessionCookie, cookieNames,
 } = require('../browser-extension/shared');
+const shared = require('../browser-extension/shared');
 const config = require('../lib/protect-config');
 
 const TOKEN = 'https://accounts.google.com/o/oauth2/iframerpc?action=issueToken'
@@ -80,3 +81,34 @@ test('Firefox-manifestet kan signeres av addons.mozilla.org', () => {
   assert.match(gecko.id, /^[^@\s]+@[^@\s]+$/);
   assert.deepEqual(gecko.data_collection_permissions, { required: ['none'] });
 });
+
+// ---- home.google.com ----
+
+const API_KEY = `AIza${'k'.repeat(35)}`;
+const GOOGLE_URL = 'https://googlehomefoyer-pa.clients6.google.com/$rpc/google.internal.home.foyer.v1.StructuresService/GetHomeGraph';
+const GOOGLE_COOKIE = 'SID=g.a000s; __Secure-3PSID=g.a000p3; SAPISID=sap/x; __Secure-1PAPISID=sap/x; __Secure-3PAPISID=sap/x';
+
+test('fanger Google Home-kall fra home.google.com, ikke andre Google-kall', () => {
+  assert.equal(shared.isGoogleHomeRpc(GOOGLE_URL), true);
+  assert.equal(shared.isGoogleHomeRpc('https://googlehomefoyer-pa.googleapis.com/google.internal.home.foyer.v1.StructuresService/GetHomeGraph'), false);
+  assert.equal(shared.isGoogleHomeRpc('https://play.google.com/log'), false);
+});
+
+test('API-nøkkelen tas fra headeren, bare med riktig form', () => {
+  assert.equal(shared.apiKeyFromHeaders([{ name: 'X-Goog-Api-Key', value: API_KEY }]), API_KEY);
+  assert.equal(shared.apiKeyFromHeaders([{ name: 'x-goog-api-key', value: 'AIzaSy-kort' }]), '');
+  assert.equal(shared.apiKeyFromHeaders([]), '');
+  assert.equal(shared.apiKeyFromHeaders(undefined), '');
+});
+
+test('en cookie fra home.google.com kan signere kallene', () => {
+  assert.equal(shared.hasWebCookies(GOOGLE_COOKIE), true);
+  assert.equal(shared.hasWebCookies('__Secure-3PSID=p3; NID=n'), false);
+});
+
+test('cookie og nøkkel fra home.google.com består appens validering uten issueToken', () => {
+  const cookie = shared.cookieFromHeaders([{ name: 'Cookie', value: GOOGLE_COOKIE }]);
+  const apiKey = shared.apiKeyFromHeaders([{ name: 'X-Goog-Api-Key', value: API_KEY }]);
+  assert.deepEqual(config.validate({ issueToken: '', cookie, apiKey }), []);
+});
+

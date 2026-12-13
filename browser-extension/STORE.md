@@ -45,6 +45,8 @@ Copy the issue token and session cookie that the Nest Protect app for Homey need
 - `storage` — Holds the two captured values in chrome.storage.session, in memory only, until the user copies them, presses "Forget these values", or closes Chrome.
 - Host permission `https://accounts.google.com/*` — Required for webRequest to see the token request, which is sent to accounts.google.com.
 - Host permission `https://home.nest.com/*` — The token request is made by the Google sign-in frame embedded in home.nest.com.
+- Host permission `https://googlehomefoyer-pa.clients6.google.com/*` — From 0.4.0. Required for webRequest to see the Google Home requests home.google.com makes, to read the X-Goog-Api-Key and Cookie headers.
+- Host permission `https://home.google.com/*` — From 0.4.0. The page that makes those requests.
 
 **Remote code**
 No, I am not using remote code.
@@ -62,7 +64,9 @@ https://github.com/torp93/homey-nest-protect/blob/main/browser-extension/PRIVACY
 
 # addons.mozilla.org listing (Firefox)
 
-Submitted 23 September 2026 as version 0.3.0. Build with `node build.js` and
+Submitted 23 September 2026 as version 0.3.0. Version 0.4.0 (built 13 December
+2026) adds the capture from home.google.com, for setups after home.nest.com
+closes on 25 January 2027. Build with `node build.js` and
 upload `dist/nest-protect-setup-helper-firefox-<version>.zip`. Platforms:
 Firefox only, not Android. Source code submission: No (files are copied
 unchanged, nothing is minified or bundled).
@@ -105,9 +109,12 @@ The text of PRIVACY.md, with Firefox in place of Chrome.
 Explain that the add-on serves the open-source Homey app; that background.js
 listens with webRequest.onSendHeaders on exactly
 https://accounts.google.com/o/oauth2/iframerpc* and acts only on the
-issueToken action; that the URL and Cookie header go to storage.session in
+issueToken action, and from 0.4.0 also on
+https://googlehomefoyer-pa.clients6.google.com/* to read the X-Goog-Api-Key and
+Cookie headers of the requests home.google.com makes; that the values go to storage.session in
 memory only and reach the clipboard only on a Copy click; that there are no
 network requests, remote code or analytics, hence data_collection_permissions
 "none"; why each host permission is needed; and that the code is shared with
 the Chrome Web Store version. To test: sign in on home.nest.com with Enhanced
-Tracking Protection off for that site, then open the popup.
+Tracking Protection off for that site, then open the popup. For 0.4.0: open
+home.google.com signed in, then open the popup; the API key row appears.

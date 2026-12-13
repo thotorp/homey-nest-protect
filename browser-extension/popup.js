@@ -1,11 +1,19 @@
 'use strict';
 
 (() => {
-  const { hasSessionCookie, cookieNames } = self.NestSetup;
+  const { hasSessionCookie, hasWebCookies, cookieNames } = self.NestSetup;
   const $ = (id) => document.getElementById(id);
   const api = globalThis.browser || globalThis.chrome;
   const isFirefox = navigator.userAgent.includes('Firefox/');
-  const HOSTS = { origins: ['https://accounts.google.com/*', 'https://home.nest.com/*'] };
+  const HOSTS = {
+    origins: [
+      'https://accounts.google.com/*',
+      'https://home.nest.com/*',
+      'https://home.google.com/*',
+      'https://googlehomefoyer-pa.clients6.google.com/*',
+    ],
+  };
+  const KEYS = ['issueToken', 'cookie', 'capturedAt', 'apiKey', 'googleCookie', 'googleCapturedAt'];
 
   // Firefox lar brukeren trekke tilbake nettstedstilgang etter installasjon.
   // Uten den ser utvidelsen aldri forespørselen, og popupen ville stått og
@@ -41,7 +49,24 @@
   }
 
   async function captured() {
-    return api.storage.session.get(['issueToken', 'cookie', 'capturedAt']);
+    return api.storage.session.get(KEYS);
+  }
+
+  // To fangster kan finnes side om side. Fra home.nest.com kommer issueToken og
+  // en cookie som virker for begge veiene inn; fra home.google.com kommer
+  // API-nøkkelen og en cookie som bare virker sammen med den. Finnes begge,
+  // brukes cookien fra home.nest.com, så appen kan bruke begge veiene.
+  function choose(values) {
+    const nest = Boolean(values.issueToken) && hasSessionCookie(values.cookie);
+    const google = Boolean(values.apiKey) && hasWebCookies(values.googleCookie);
+    return {
+      nest,
+      google,
+      issueToken: nest ? values.issueToken : '',
+      cookie: nest ? values.cookie : (google ? values.googleCookie : ''),
+      apiKey: values.apiKey || '',
+      capturedAt: nest ? values.capturedAt : values.googleCapturedAt,
+    };
   }
 
   async function copy(text, what) {
@@ -50,26 +75,29 @@
   }
 
   async function render() {
-    const { issueToken, cookie, capturedAt } = await captured();
+    const values = await captured();
+    const { issueToken, cookie } = values;
+    const chosen = choose(values);
     problem('');
 
     const access = await hasHostAccess();
     $('grant').hidden = access;
     if (!access) {
       show(false);
-      problem('The extension is not allowed to see google.com and home.nest.com yet.');
+      problem('The extension is not allowed to see google.com, home.nest.com and home.google.com yet.');
       return;
     }
 
-    if (!issueToken) {
+    if (!issueToken && !chosen.google) {
       show(false);
       return;
     }
 
     // Tokenet ble fanget, så siden har lastet. Mangler økt-cookien likevel, er
     // det ikke utlogging utvidelsen kan se — derfor listes navnene, aldri
-    // verdiene, så feilen forklarer seg selv.
-    if (!hasSessionCookie(cookie)) {
+    // verdiene, så feilen forklarer seg selv. Har vi en brukbar fangst fra
+    // home.google.com, er den nok, og da er det ingen grunn til å stoppe her.
+    if (!chosen.nest && !chosen.google) {
       show(false);
       const names = cookieNames(cookie);
       const hint = isFirefox ? FIREFOX_ETP_HINT : '';
@@ -80,13 +108,20 @@
     }
 
     show(true);
+    $('tokenRow').hidden = !chosen.nest;
+    $('keyRow').hidden = !chosen.apiKey;
+    $('keyHint').hidden = Boolean(chosen.apiKey);
+    const { capturedAt } = chosen;
     const minutes = Math.round((Date.now() - (capturedAt || 0)) / 60000);
     $('age').textContent = Date.now() - capturedAt > STALE_MS
-      ? `Captured ${minutes} min ago. Reload the Nest page for fresh values.`
+      ? `Captured ${minutes} min ago. Reload the page for fresh values.`
       : `Captured ${minutes < 1 ? 'just now' : `${minutes} min ago`}.`;
   }
 
   $('open').addEventListener('click', () => api.tabs.create({ url: 'https://home.nest.com/' }));
+  const openGoogle = () => api.tabs.create({ url: 'https://home.google.com/' });
+  $('openGoogle').addEventListener('click', openGoogle);
+  $('openGoogleHint').addEventListener('click', openGoogle);
 
   // Må kalles direkte fra klikket; Firefox godtar bare tillatelsesforespørsler
   // som følger av en brukerhandling.
@@ -96,17 +131,22 @@
   });
 
   $('copyToken').addEventListener('click', async () => {
-    const { issueToken } = await captured();
+    const { issueToken } = choose(await captured());
     if (issueToken) await copy(issueToken, 'Issue token');
   });
 
   $('copyCookie').addEventListener('click', async () => {
-    const { cookie } = await captured();
+    const { cookie } = choose(await captured());
     if (hasSessionCookie(cookie)) await copy(cookie, 'Cookie');
   });
 
+  $('copyKey').addEventListener('click', async () => {
+    const { apiKey } = choose(await captured());
+    if (apiKey) await copy(apiKey, 'Google Home API key');
+  });
+
   $('clear').addEventListener('click', async () => {
-    await api.storage.session.remove(['issueToken', 'cookie', 'capturedAt']);
+    await api.storage.session.remove(KEYS);
     await navigator.clipboard.writeText('');
     $('status').textContent = '';
     render();
@@ -114,7 +154,7 @@
 
   // Oppdager en ny fangst når Nest-siden lastes på nytt mens vinduet står åpent.
   api.storage.onChanged.addListener((changes, area) => {
-    if (area === 'session' && (changes.issueToken || changes.cookie)) render();
+    if (area === 'session' && (changes.issueToken || changes.cookie || changes.apiKey || changes.googleCookie)) render();
   });
 
   render().catch((error) => problem(`Something went wrong: ${error.message}`));

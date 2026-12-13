@@ -1,15 +1,17 @@
 {
   "manifest_version": 3,
   "name": "Nest Protect for Homey — setup helper",
-  "version": "0.2.1",
-  "description": "Copies the issue token and cookie the Nest Protect Homey app needs from your signed-in browser. Nothing leaves your PC.",
+  "version": "0.4.0",
+  "description": "Copies the values the Nest Protect Homey app needs (issue token, cookie and Google Home API key) from your signed-in browser. Nothing leaves your PC.",
   "permissions": [
     "webRequest",
     "storage"
   ],
   "host_permissions": [
     "https://accounts.google.com/*",
-    "https://home.nest.com/*"
+    "https://home.nest.com/*",
+    "https://home.google.com/*",
+    "https://googlehomefoyer-pa.clients6.google.com/*"
   ],
   "background": {
     "service_worker": "background.js"

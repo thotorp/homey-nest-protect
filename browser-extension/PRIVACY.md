@@ -1,10 +1,11 @@
 # Privacy policy — Nest Protect for Homey setup helper
 
-Last updated: 23 September 2026
+Last updated: 13 December 2026
 
-This browser add-on exists for one purpose: to let you copy the two values the
-Nest Protect app for Homey needs, the issue token and the cookie, from your own
-signed-in browser, so you don't have to find them in the developer tools.
+This browser add-on exists for one purpose: to let you copy the values the
+Nest Protect app for Homey needs, the issue token, the cookie and the Google Home
+API key, from your own signed-in browser, so you don't have to find them in the
+developer tools.
 
 ## What the extension reads
 
@@ -17,11 +18,23 @@ reads two things from it:
 - the Cookie header the browser sends with that request, which contains your Google
   session cookies
 
+When you open home.google.com, the page talks to Google Home through
+`googlehomefoyer-pa.clients6.google.com`. The extension observes those requests
+and reads two things from them:
+
+- the `X-Goog-Api-Key` header, which is the public key home.google.com itself
+  uses and which the Homey app calls the Google Home API key
+- the Cookie header the browser sends with the request, which contains your
+  Google session cookies
+
+home.nest.com closes on 25 January 2027. After that, the values from
+home.google.com are the only way to set up the Homey app.
+
 It reads nothing else: no other requests, no page content, no browsing history.
 
 ## Where it is kept
 
-Both values are held in the browser's session storage, which lives in memory only.
+The values are held in the browser's session storage, which lives in memory only.
 They are never written to disk, and they are erased when you close the browser or
 press "Forget these values" in the extension.
 

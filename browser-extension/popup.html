@@ -23,17 +23,25 @@
 
 <section id="waiting" hidden>
   <ol>
-    <li>Open home.nest.com and sign in with Google.</li>
-    <li>Once your home has loaded, open this window again.</li>
+    <li>Open home.nest.com and sign in with Google. It closes on 25 January 2027; after that, skip this step.</li>
+    <li>Open home.google.com in the same window and wait until your home appears.</li>
+    <li>Open this window again.</li>
   </ol>
-  <button class="primary" id="open">Open home.nest.com</button>
-  <p class="muted" style="margin-top:10px">Already signed in? Reload the Nest page, then open this window again.</p>
+  <div class="row">
+    <button class="primary" id="open">Open home.nest.com</button>
+    <button class="primary" id="openGoogle">Open home.google.com</button>
+  </div>
+  <p class="muted" style="margin-top:10px">Already signed in? Reload the page, then open this window again.</p>
 </section>
 
 <section id="ready" hidden>
   <p class="ok">Found your sign-in. Paste these into the app settings in Homey and test the connection straight away.</p>
-  <div class="row"><span class="label">1. Issue token</span><button id="copyToken">Copy</button></div>
-  <div class="row"><span class="label">2. Cookie</span><button id="copyCookie">Copy</button></div>
+  <div class="row" id="tokenRow"><span class="label">Issue token</span><button id="copyToken">Copy</button></div>
+  <div class="row"><span class="label">Cookie</span><button id="copyCookie">Copy</button></div>
+  <div class="row" id="keyRow"><span class="label">Google Home API key</span><button id="copyKey">Copy</button></div>
+  <div id="keyHint" class="warn" hidden>No Google Home API key yet. Open home.google.com in this window too, so the app keeps working after home.nest.com closes on 25 January 2027.
+    <div style="margin-top:6px"><button id="openGoogleHint">Open home.google.com</button></div>
+  </div>
   <p id="age" class="muted"></p>
   <p id="status" class="muted">&nbsp;</p>
   <div class="warn">The cookie gives full access to your Google account. Only paste it into Homey, and don't sign out of Google in this browser, or it stops working.</div>

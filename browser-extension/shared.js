@@ -37,6 +37,31 @@ function hasSessionCookie(header) {
   return String(header || '').includes(`${REQUIRED_COOKIE}=`);
 }
 
+// home.google.com snakker med Google Home (Foyer) gjennom denne adressen, med
+// Google-cookiene og nettsidens API-nøkkel. Det er de to appen trenger for å
+// logge inn uten home.nest.com, som stenger 25. januar 2027.
+const GOOGLE_HOME_RPC = 'https://googlehomefoyer-pa.clients6.google.com/$rpc/google.internal.home.foyer.v1.';
+
+function isGoogleHomeRpc(url) {
+  return String(url || '').startsWith(GOOGLE_HOME_RPC);
+}
+
+// Samme formkrav som appen stiller i lib/google-web.js.
+const API_KEY_PATTERN = /^AIza[0-9A-Za-z_-]{35}$/;
+
+function apiKeyFromHeaders(requestHeaders) {
+  const header = (requestHeaders || [])
+    .find((h) => h && String(h.name).toLowerCase() === 'x-goog-api-key');
+  const value = header && typeof header.value === 'string' ? header.value.trim() : '';
+  return API_KEY_PATTERN.test(value) ? value : '';
+}
+
+// Uten issueToken må cookien kunne signere kallene selv (SAPISIDHASH).
+function hasWebCookies(header) {
+  const names = cookieNames(header);
+  return names.includes('SAPISID') && names.includes(REQUIRED_COOKIE);
+}
+
 // Bare navnene, til feilmeldinger. Verdiene skal aldri vises.
 function cookieNames(header) {
   return String(header || '')
@@ -46,7 +71,16 @@ function cookieNames(header) {
 }
 
 const shared = {
-  ISSUE_TOKEN_PREFIX, REQUIRED_COOKIE, isIssueTokenUrl, cookieFromHeaders, hasSessionCookie, cookieNames,
+  ISSUE_TOKEN_PREFIX,
+  REQUIRED_COOKIE,
+  GOOGLE_HOME_RPC,
+  isIssueTokenUrl,
+  isGoogleHomeRpc,
+  cookieFromHeaders,
+  apiKeyFromHeaders,
+  hasSessionCookie,
+  hasWebCookies,
+  cookieNames,
 };
 
 if (typeof module !== 'undefined' && module.exports) module.exports = shared;
