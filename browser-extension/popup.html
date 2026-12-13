@@ -23,9 +23,8 @@
 
 <section id="waiting" hidden>
   <ol>
-    <li>Open home.nest.com and sign in with Google. It closes on 25 January 2027; after that, skip this step.</li>
-    <li>Open home.google.com in the same window and wait until your home appears.</li>
-    <li>Open this window again.</li>
+    <li>Open home.nest.com and sign in with Google. From 25 January 2027, when home.nest.com has closed, open home.google.com instead.</li>
+    <li>Once your home has loaded, open this window again.</li>
   </ol>
   <div class="row">
     <button class="primary" id="open">Open home.nest.com</button>
@@ -39,9 +38,7 @@
   <div class="row" id="tokenRow"><span class="label">Issue token</span><button id="copyToken">Copy</button></div>
   <div class="row"><span class="label">Cookie</span><button id="copyCookie">Copy</button></div>
   <div class="row" id="keyRow"><span class="label">Google Home API key</span><button id="copyKey">Copy</button></div>
-  <div id="keyHint" class="warn" hidden>No Google Home API key yet. Open home.google.com in this window too, so the app keeps working after home.nest.com closes on 25 January 2027.
-    <div style="margin-top:6px"><button id="openGoogleHint">Open home.google.com</button></div>
-  </div>
+  <p id="keyNote" class="muted" hidden>Only paste the API key if the Homey app says Google Home did not accept its built-in key.</p>
   <p id="age" class="muted"></p>
   <p id="status" class="muted">&nbsp;</p>
   <div class="warn">The cookie gives full access to your Google account. Only paste it into Homey, and don't sign out of Google in this browser, or it stops working.</div>

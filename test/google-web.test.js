@@ -5,9 +5,9 @@ const assert = require('node:assert');
 const crypto = require('crypto');
 
 const {
-  sapisidHash, webAuthorization, webCookieHeader, hasWebCookies, isValidApiKey,
+  sapisidHash, webAuthorization, webCookieHeader, hasWebCookies, isValidApiKey, DEFAULT_API_KEY,
 } = require('../lib/google-web');
-const { validate } = require('../lib/protect-config');
+const { validate, readSettings } = require('../lib/protect-config');
 const { NestClient } = require('../lib/nest-client');
 
 const COOKIE = 'SID=s; HSID=h; SSID=ss; APISID=a; SAPISID=sap; __Secure-1PSID=p1; __Secure-3PSID=p3; '
@@ -85,3 +85,20 @@ test('cookies Google setter på cookie-veien lagres i samme krukke', async () =>
   assert.ok(client.cookie.includes('__Secure-3PSID=p3'));
   assert.equal(saved.length, 1);
 });
+
+test('den innebygde nøkkelen brukes når feltet er tomt, og en egen nøkkel vinner', () => {
+  assert.equal(isValidApiKey(DEFAULT_API_KEY), true);
+  const settings = (values) => ({ get: (key) => values[key] });
+
+  const builtin = readSettings(settings({ cookie: COOKIE }));
+  assert.equal(builtin.apiKey, DEFAULT_API_KEY);
+  assert.equal(builtin.apiKeyOverride, '', 'skjemaene viser ikke den innebygde');
+
+  const custom = readSettings(settings({ cookie: COOKIE, googleApiKey: ` ${API_KEY} ` }));
+  assert.equal(custom.apiKey, API_KEY);
+  assert.equal(custom.apiKeyOverride, API_KEY);
+
+  // Med den innebygde nøkkelen er cookien alene nok til ren Google Home-modus.
+  assert.deepEqual(validate({ issueToken: '', cookie: COOKIE, apiKey: builtin.apiKey }), []);
+});
+

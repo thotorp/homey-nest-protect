@@ -58,7 +58,7 @@
     "addonTitle": "Enklest: Firefox-tillegget",
     "addonStep1": "Installer oppsett-hjelperen i Firefox:",
     "addonLink": "Nest Protect for Homey — setup helper",
-    "addonStep2": "Åpne home.nest.com i Firefox, logg inn med Google og vent til hjemmet ditt vises. Åpne så home.google.com i samme vindu, så tillegget også får med Google Home-API-nøkkelen. Etter 25. januar 2027 holder det med home.google.com. Bruk en Firefox-profil du ikke surfer med til vanlig; du kan lage en på about:profiles.",
+    "addonStep2": "Åpne home.nest.com i Firefox, logg inn med Google og vent til hjemmet ditt vises. Fra 25. januar 2027, når home.nest.com er stengt, åpner du home.google.com i stedet. Bruk en Firefox-profil du ikke surfer med til vanlig; du kan lage en på about:profiles.",
     "addonStep3": "Klikk tilleggets ikon og kopier verdiene inn i feltene under.",
     "addonStep4": "Lukk vinduet etterpå, men ikke logg ut av Google, og ikke bruk Google i den profilen senere. Utlogging avslutter økten, og vanlig surfing i samme profil kan få den til å slutte å virke.",
     "troubleTitle": "Finner ikke tillegget verdiene?",
@@ -69,13 +69,14 @@
     "chromeTitle": "Hvorfor ikke Chrome eller Edge?",
     "chromeText": "De er testet og virker ikke til dette. Siden 2026 knytter de Google-innloggingen din til sikkerhetsbrikken i datamaskinen, som beskyttelse mot tyveri av cookies. Verdier kopiert derfra slutter å virke etter rundt to og en halv time, og ingen app kan fornye dem. Firefox gjør ikke dette. Safari på Mac kan også virke, men er ikke testet.",
     "chromeWarn": "Disse verdiene kommer fra Chrome eller Edge og slutter å virke etter rundt to og en halv time. Bruk Firefox i stedet.",
-    "apiKey": "Google Home-API-nøkkel",
-    "apiKeyHint": "Lar appen nå Google Home med cookien alene, slik at den virker videre etter at home.nest.com stenger 25. januar 2027. Det er den offentlige nøkkelen home.google.com selv bruker, ikke et passord. Oppsett-hjelperen kopierer den når du åpner home.google.com.",
+    "apiKey": "Google Home-API-nøkkel (valgfri)",
+    "apiKeyHint": "Appen har den offentlige API-nøkkelen til home.google.com innebygd, og bruker den til å nå Google Home med cookien alene etter at home.nest.com stenger 25. januar 2027. Fyll bare ut dette hvis appen sier at Google Home ikke godtok API-nøkkelen; oppsett-hjelperen kopierer da en fersk fra home.google.com.",
     "curlOkGoogle": "Fylte ut Cookie og Google Home-API-nøkkel. Test forbindelsen nå.",
     "backendNest": "Data fra home.nest.com",
     "backendGoogleHome": "Data fra Google Home, innlogget med __via__",
     "viaToken": "issue token",
-    "viaCookie": "cookie og API-nøkkel"
+    "viaCookie": "cookie og API-nøkkel",
+    "apiKeyPlaceholder": "Innebygd. La stå tomt."
   },
   "pair": {
     "repairTitle": "Koble til Nest på nytt",
@@ -103,7 +104,7 @@
     "addonTitle": "Enklest: Firefox-tillegget",
     "addonStep1": "Installer oppsett-hjelperen i Firefox:",
     "addonLink": "Nest Protect for Homey — setup helper",
-    "addonStep2": "Åpne home.nest.com i Firefox, logg inn med Google og vent til hjemmet ditt vises. Åpne så home.google.com i samme vindu, så tillegget også får med Google Home-API-nøkkelen. Etter 25. januar 2027 holder det med home.google.com. Bruk en Firefox-profil du ikke surfer med til vanlig; du kan lage en på about:profiles.",
+    "addonStep2": "Åpne home.nest.com i Firefox, logg inn med Google og vent til hjemmet ditt vises. Fra 25. januar 2027, når home.nest.com er stengt, åpner du home.google.com i stedet. Bruk en Firefox-profil du ikke surfer med til vanlig; du kan lage en på about:profiles.",
     "addonStep3": "Klikk tilleggets ikon og kopier verdiene inn i feltene under.",
     "addonStep4": "Lukk vinduet etterpå, men ikke logg ut av Google, og ikke bruk Google i den profilen senere. Utlogging avslutter økten, og vanlig surfing i samme profil kan få den til å slutte å virke.",
     "troubleTitle": "Finner ikke tillegget verdiene?",
@@ -114,8 +115,9 @@
     "chromeTitle": "Hvorfor ikke Chrome eller Edge?",
     "chromeText": "De er testet og virker ikke til dette. Siden 2026 knytter de Google-innloggingen din til sikkerhetsbrikken i datamaskinen, som beskyttelse mot tyveri av cookies. Verdier kopiert derfra slutter å virke etter rundt to og en halv time, og ingen app kan fornye dem. Firefox gjør ikke dette. Safari på Mac kan også virke, men er ikke testet.",
     "chromeWarn": "Disse verdiene kommer fra Chrome eller Edge og slutter å virke etter rundt to og en halv time. Bruk Firefox i stedet.",
-    "apiKey": "Google Home-API-nøkkel",
-    "apiKeyHint": "Lar appen nå Google Home med cookien alene, slik at den virker videre etter at home.nest.com stenger 25. januar 2027. Det er den offentlige nøkkelen home.google.com selv bruker, ikke et passord. Oppsett-hjelperen kopierer den når du åpner home.google.com.",
-    "curlOkGoogle": "Fylte ut Cookie og Google Home-API-nøkkel. Test forbindelsen nå."
+    "apiKey": "Google Home-API-nøkkel (valgfri)",
+    "apiKeyHint": "Appen har den offentlige API-nøkkelen til home.google.com innebygd, og bruker den til å nå Google Home med cookien alene etter at home.nest.com stenger 25. januar 2027. Fyll bare ut dette hvis appen sier at Google Home ikke godtok API-nøkkelen; oppsett-hjelperen kopierer da en fersk fra home.google.com.",
+    "curlOkGoogle": "Fylte ut Cookie og Google Home-API-nøkkel. Test forbindelsen nå.",
+    "apiKeyPlaceholder": "Innebygd. La stå tomt."
   }
 }

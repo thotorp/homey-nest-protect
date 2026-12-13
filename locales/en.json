@@ -58,7 +58,7 @@
     "addonTitle": "Easiest: the Firefox add-on",
     "addonStep1": "Install the setup helper in Firefox:",
     "addonLink": "Nest Protect for Homey — setup helper",
-    "addonStep2": "Open home.nest.com in Firefox, sign in with Google and wait until your home appears. Then open home.google.com in the same window, so the add-on also picks up the Google Home API key. After 25 January 2027, home.google.com alone is enough. Use a Firefox profile you don't browse with every day; you can create one at about:profiles.",
+    "addonStep2": "Open home.nest.com in Firefox, sign in with Google and wait until your home appears. From 25 January 2027, when home.nest.com has closed, open home.google.com instead. Use a Firefox profile you don't browse with every day; you can create one at about:profiles.",
     "addonStep3": "Click the add-on's icon and copy the values into the fields below.",
     "addonStep4": "Close the window afterwards, but don't sign out of Google, and don't use Google in that profile later. Signing out ends the session, and everyday browsing in the same profile can make it stop working.",
     "troubleTitle": "Add-on can't find the values?",
@@ -69,13 +69,14 @@
     "chromeTitle": "Why not Chrome or Edge?",
     "chromeText": "They have been tested and don't work for this. Since 2026 they tie your Google sign-in to your computer's security chip, as protection against cookie theft. Values copied from them stop working after about two and a half hours, and no app can renew them. Firefox doesn't do this. Safari on a Mac may also work, but hasn't been tested.",
     "chromeWarn": "These values come from Chrome or Edge and will stop working after about two and a half hours. Use Firefox instead.",
-    "apiKey": "Google Home API key",
-    "apiKeyHint": "Lets the app reach Google Home with the cookie alone, which keeps it working after home.nest.com closes on 25 January 2027. It is the public key home.google.com itself uses, not a password. The setup helper copies it when you open home.google.com.",
+    "apiKey": "Google Home API key (optional)",
+    "apiKeyHint": "The app has home.google.com's public API key built in, and uses it to reach Google Home with the cookie alone after home.nest.com closes on 25 January 2027. Only fill this in if the app says Google Home did not accept the API key; the setup helper then copies a fresh one from home.google.com.",
     "curlOkGoogle": "Filled in Cookie and Google Home API key. Now test the connection.",
     "backendNest": "Data from home.nest.com",
     "backendGoogleHome": "Data from Google Home, signed in with the __via__",
     "viaToken": "issue token",
-    "viaCookie": "cookie and API key"
+    "viaCookie": "cookie and API key",
+    "apiKeyPlaceholder": "Built in. Leave empty."
   },
   "pair": {
     "repairTitle": "Reconnect to Nest",
@@ -103,7 +104,7 @@
     "addonTitle": "Easiest: the Firefox add-on",
     "addonStep1": "Install the setup helper in Firefox:",
     "addonLink": "Nest Protect for Homey — setup helper",
-    "addonStep2": "Open home.nest.com in Firefox, sign in with Google and wait until your home appears. Then open home.google.com in the same window, so the add-on also picks up the Google Home API key. After 25 January 2027, home.google.com alone is enough. Use a Firefox profile you don't browse with every day; you can create one at about:profiles.",
+    "addonStep2": "Open home.nest.com in Firefox, sign in with Google and wait until your home appears. From 25 January 2027, when home.nest.com has closed, open home.google.com instead. Use a Firefox profile you don't browse with every day; you can create one at about:profiles.",
     "addonStep3": "Click the add-on's icon and copy the values into the fields below.",
     "addonStep4": "Close the window afterwards, but don't sign out of Google, and don't use Google in that profile later. Signing out ends the session, and everyday browsing in the same profile can make it stop working.",
     "troubleTitle": "Add-on can't find the values?",
@@ -114,8 +115,9 @@
     "chromeTitle": "Why not Chrome or Edge?",
     "chromeText": "They have been tested and don't work for this. Since 2026 they tie your Google sign-in to your computer's security chip, as protection against cookie theft. Values copied from them stop working after about two and a half hours, and no app can renew them. Firefox doesn't do this. Safari on a Mac may also work, but hasn't been tested.",
     "chromeWarn": "These values come from Chrome or Edge and will stop working after about two and a half hours. Use Firefox instead.",
-    "apiKey": "Google Home API key",
-    "apiKeyHint": "Lets the app reach Google Home with the cookie alone, which keeps it working after home.nest.com closes on 25 January 2027. It is the public key home.google.com itself uses, not a password. The setup helper copies it when you open home.google.com.",
-    "curlOkGoogle": "Filled in Cookie and Google Home API key. Now test the connection."
+    "apiKey": "Google Home API key (optional)",
+    "apiKeyHint": "The app has home.google.com's public API key built in, and uses it to reach Google Home with the cookie alone after home.nest.com closes on 25 January 2027. Only fill this in if the app says Google Home did not accept the API key; the setup helper then copies a fresh one from home.google.com.",
+    "curlOkGoogle": "Filled in Cookie and Google Home API key. Now test the connection.",
+    "apiKeyPlaceholder": "Built in. Leave empty."
   }
 }

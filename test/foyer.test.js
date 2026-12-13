@@ -531,7 +531,9 @@ test('uten issueToken er appen i ren Google Home-modus og prøver aldri home.nes
   assert.equal(app._usingFoyer(), true);
   assert.equal(app._nestPossible(), false);
   assert.equal(app._webRoute(), true);
-  assert.equal(makeApp({ cookie: WEB_COOKIE })._webRoute(), false, 'uten nøkkel ingen cookie-vei');
+  // Nøkkelen er innebygd, så cookie-veien finnes uten at brukeren gjør noe.
+  assert.equal(makeApp({ cookie: WEB_COOKIE })._webRoute(), true, 'innebygd nøkkel');
+  assert.equal(makeApp({ cookie: '__Secure-3PSID=p3' })._webRoute(), false, 'cookien kan ikke signere');
 });
 
 test('avvist issueToken i home.nest.com-modus: appen går rett til Google Home via cookien', async () => {

@@ -110,7 +110,7 @@
     show(true);
     $('tokenRow').hidden = !chosen.nest;
     $('keyRow').hidden = !chosen.apiKey;
-    $('keyHint').hidden = Boolean(chosen.apiKey);
+    $('keyNote').hidden = !chosen.apiKey;
     const { capturedAt } = chosen;
     const minutes = Math.round((Date.now() - (capturedAt || 0)) / 60000);
     $('age').textContent = Date.now() - capturedAt > STALE_MS
@@ -121,7 +121,6 @@
   $('open').addEventListener('click', () => api.tabs.create({ url: 'https://home.nest.com/' }));
   const openGoogle = () => api.tabs.create({ url: 'https://home.google.com/' });
   $('openGoogle').addEventListener('click', openGoogle);
-  $('openGoogleHint').addEventListener('click', openGoogle);
 
   // Må kalles direkte fra klikket; Firefox godtar bare tillatelsesforespørsler
   // som følger av en brukerhandling.

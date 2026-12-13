@@ -10,7 +10,7 @@ const { buildWhereMap, deviceLabel, whereIdOf } = require('./lib/where');
 const { FoyerClient, FoyerError } = require('./lib/foyer');
 const { isProtect, deviceKey, foyerState } = require('./lib/foyer-protect');
 const { isSensorBucket, parseKryptonite, ageMinutes } = require('./lib/kryptonite');
-const { hasWebCookies } = require('./lib/google-web');
+const { hasWebCookies, DEFAULT_API_KEY } = require('./lib/google-web');
 const {
   SETTING_ISSUE_TOKEN, SETTING_COOKIE, SETTING_API_KEY, readSettings, validate, backoffMs,
 } = require('./lib/protect-config');
@@ -898,6 +898,7 @@ class NestProtectApp extends Homey.App {
       // cookie-veien i det hele tatt er satt opp. Aldri selve nøkkelen.
       googleHomeVia: this._usingFoyer() && this._foyer ? this._foyer.via : null,
       googleHomeCookieRoute: this._webRoute(),
+      googleHomeKey: readSettings(this.homey.settings).apiKeyOverride ? 'custom' : 'builtin',
       devices: [...this._states.values()].map(({ state, label }) => ({
         id: state.id,
         label,
@@ -922,7 +923,9 @@ class NestProtectApp extends Homey.App {
   // Med issueToken prøves home.nest.com først. Svarer den ikke, eller finnes
   // det ikke noe issueToken, prøves Google Home via cookien. Etter stengingen
   // er det den siste som avgjør.
-  async testCredentials({ issueToken, cookie, apiKey = '' }) {
+  async testCredentials({ issueToken, cookie, apiKey: typedKey = '' }) {
+    // Tomt felt betyr den innebygde nøkkelen, som ellers i appen.
+    const apiKey = typedKey || DEFAULT_API_KEY;
     const problems = validate({ issueToken, cookie, apiKey });
     if (problems.length > 0) throw new Error(this.homey.__(`error.${problems[0]}`));
 

@@ -31,8 +31,10 @@ class ProtectDriver extends Homey.Driver {
     // «Cookien mangler», som forsterket inntrykket. Innstillingssiden viser
     // den likevel, så gevinsten var innbilt og forvirringen ekte.
     session.setHandler('getCredentials', async () => {
-      const { issueToken, cookie, apiKey } = readSettings(this.homey.settings);
-      return { issueToken, cookie, apiKey };
+      // Bare en nøkkel brukeren selv har lagt inn. Den innebygde vises ikke,
+      // så et tomt felt fortsatt betyr «bruk den innebygde».
+      const { issueToken, cookie, apiKeyOverride } = readSettings(this.homey.settings);
+      return { issueToken, cookie, apiKey: apiKeyOverride };
     });
 
     session.setHandler('testCredentials', async (input) => this.homey.app.testCredentials({
@@ -47,16 +49,16 @@ class ProtectDriver extends Homey.Driver {
       // Blankt felt betyr behold, ikke slett. En reparasjon skal aldri kunne
       // gjøre tilstanden verre enn den var da den ble åpnet.
       const cookie = String((input && input.cookie) || '').trim() || current.cookie;
-      const apiKey = String((input && input.apiKey) || '').trim() || current.apiKey;
+      const apiKey = String((input && input.apiKey) || '').trim() || current.apiKeyOverride;
 
       // Samme validering som appen selv bruker, så en avkortet innliming
       // stoppes her framfor å bli lagret og feile stille et minutt senere.
-      const problems = validate({ issueToken, cookie, apiKey });
+      const problems = validate({ issueToken, cookie, apiKey: apiKey || current.apiKey });
       if (problems.length > 0) throw new Error(this.homey.__(`error.${problems[0]}`));
 
       // Nøkkelen først: hver skriving får appen til å koble til på nytt, og
       // den siste skal ha alle verdiene på plass.
-      if (apiKey !== current.apiKey) await this.homey.settings.set(SETTING_API_KEY, apiKey);
+      if (apiKey !== current.apiKeyOverride) await this.homey.settings.set(SETTING_API_KEY, apiKey);
       await this.homey.settings.set(SETTING_ISSUE_TOKEN, issueToken);
       await this.homey.settings.set(SETTING_COOKIE, cookie);
       this.log('New credentials saved from repair');
