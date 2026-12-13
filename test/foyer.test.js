@@ -8,6 +8,7 @@ const Module = require('module');
 const wire = require('../lib/protowire');
 const {
   parseHomeGraph, parseTraits, homeGraphRequest, traitsRequest,
+  homeGraphJspb, traitsJspb, FoyerClient, FoyerError, webCall,
 } = require('../lib/foyer');
 const { isProtect, deviceKey, foyerState } = require('../lib/foyer-protect');
 const { toCapabilities, alarms, STATUS_EMERGENCY } = require('../lib/topaz');
@@ -195,8 +196,12 @@ const NestProtectApp = require('../app');
 const ProtectDevice = require('../drivers/protect/device');
 Module._load = originalLoad;
 
+// Standard er oppsettet før stengingen: issueToken og cookie. Uten issueToken
+// er appen i ren Google Home-modus, og det testes for seg.
+const ISSUE_TOKEN = 'https://accounts.google.com/o/oauth2/iframerpc?action=issueToken&login_hint=x&client_id=y';
+
 function makeApp(settings = {}) {
-  const store = { ...settings };
+  const store = { issueToken: ISSUE_TOKEN, ...settings };
   const app = new NestProtectApp();
   app.homey = {
     setTimeout: () => 0,
@@ -326,3 +331,239 @@ test('når home.nest.com slutter å svare, går appen over til Google Home', asy
   assert.equal(app.isConnected(), true);
   assert.ok(app.states().has('06CA01AC00000001'));
 });
+
+// ---- JSPB: cookie-veien ----
+//
+// Samme hjem og samme tilstand som de binære fiksturene over, skrevet slik
+// clients6.google.com sender dem: felt n på plass n-1. Formen er hentet fra et
+// ekte svar 13.12.2026, uten ekte navn eller id-er.
+
+const at = (entries) => {
+  const list = [];
+  for (const [field, value] of Object.entries(entries)) list[Number(field) - 1] = value;
+  return Array.from(list, (item) => (item === undefined ? null : item));
+};
+const jText = (value) => at({ 3: value });
+const jStruct = (entries) => [entries.map(([name, value]) => [name,
+  Array.isArray(value) ? at({ 6: [value.map(jText)] }) : jText(value)])];
+
+const jProtect = ({
+  uuid, name, phx, wired = false, expiry = '1976857200',
+}) => at({
+  1: [uuid, ['nest-home-assistant-prod', `z.2.2.${uuid}`]],
+  4: name,
+  6: 'action.devices.types.SMOKE_DETECTOR',
+  7: ['action.devices.traits.SensorState'],
+  17: ['NEST', 'Nest Protect', null, '5.0rc38'],
+  20: jStruct([['expiryDate', expiry], ['supportedEnergySources', wired ? ['WIRE', 'BATTERY'] : ['BATTERY']]]),
+  39: [[['PHX', `DEVICE_${phx}`]]],
+});
+
+const jGraph = at({
+  2: [at({
+    1: 'home-1',
+    2: 'Hjemme',
+    6: [at({ 1: 'room-1', 3: 'Gang', 5: [[['p-hall']]] })],
+    7: [
+      jProtect({ uuid: 'p-hall', name: 'Hallway', phx: '18B4300000000001', wired: true }),
+      jProtect({ uuid: 'p-kitchen', name: 'Matbod', phx: '18B4300000000002' }),
+      at({ 1: ['homey-1', ['athom-cloud-assistant-devices', 'abc']], 4: 'Stuesensor', 6: 'action.devices.types.SENSOR' }),
+    ],
+  })],
+});
+
+const jSensor = (name, state, silence = 'DISALLOWED') => at({
+  5: [[
+    ['name', jText(name)],
+    ['currentSensorState', jText(state)],
+    ['alarmState', jText('IDLE')],
+    ['alarmSilenceState', jText(silence)],
+  ]],
+});
+
+const jTraitsFor = (uuid, opts = {}) => [[uuid], [
+  ['charging', [
+    ['descriptiveCapacityRemaining', jText(opts.battery || 'full')],
+    ['capacityRemainingPercentage', at({ 2: 51 })],
+  ]],
+  ['deviceStatus', [['online', at({ 4: 1 })]]],
+  ['sensorState', [['currentSensorStateData', at({ 6: [[
+    jSensor('SmokeLevel', opts.smoke || 'no smoke detected'),
+    jSensor('CarbonMonoxideLevel', opts.co || 'no carbon monoxide detected'),
+  ]] })]]],
+]];
+
+test('JSPB: enhetslista leses likt som det binære svaret', () => {
+  assert.deepEqual(parseHomeGraph(wire.fromJspb(jGraph)), parseHomeGraph(graph));
+});
+
+test('JSPB: tilstanden leses likt som det binære svaret', () => {
+  const json = parseTraits(wire.fromJspb([[jTraitsFor('p-hall', { smoke: 'smoke detected' })]]));
+  const binary = parseTraits(traitsFor('p-hall', { smoke: 'smoke detected' }));
+  assert.deepEqual(json, binary);
+  assert.equal(json.get('p-hall').deviceStatus.online, true);
+});
+
+test('JSPB: høye feltnumre i et etterhengt objekt flytter ingenting', () => {
+  const fields = wire.fromJspb(['a', null, { 100: 'b' }]);
+  assert.equal(wire.text(fields, 1), 'a');
+  assert.equal(wire.text(fields, 100), 'b');
+  assert.equal(fields.has(3), false);
+});
+
+test('JSPB: forespørslene har formen clients6 godtar', () => {
+  // Felt 10 er typene; felt 3 (forespørsels-id) gir 503 og skal ikke være med.
+  assert.deepEqual(JSON.parse(homeGraphJspb()), [null, null, null, null, null, null, null, null, null, [1, 2]]);
+  // Uten det ytterste laget svarer Google 400.
+  assert.deepEqual(JSON.parse(traitsJspb(['a', 'b'])), [[['a'], ['b']]]);
+});
+
+// En falsk fetch som svarer det clients6 ville svart, og husker hva som ble sendt.
+function fakeFetch(respond) {
+  const calls = [];
+  const original = global.fetch;
+  global.fetch = async (url, options) => {
+    calls.push({ url, options });
+    const { status = 200, body = '', setCookies = [] } = respond(url, options);
+    return {
+      ok: status >= 200 && status < 300,
+      status,
+      text: async () => body,
+      headers: { getSetCookie: () => setCookies },
+    };
+  };
+  return { calls, restore: () => { global.fetch = original; } };
+}
+
+const WEB_COOKIE = 'SID=s; HSID=h; SSID=ss; APISID=a; SAPISID=sap; __Secure-1PSID=p1; __Secure-3PSID=p3; '
+  + '__Secure-1PAPISID=sap1; __Secure-3PAPISID=sap3; LSID=accounts-only; __Host-GAPS=accounts-only';
+const API_KEY = `AIza${'x'.repeat(35)}`;
+
+test('cookie-veien: signerer kallet, sender bare nettleserens cookies og tar vare på rotasjonen', async () => {
+  const saved = [];
+  const fake = fakeFetch((url) => (url.endsWith('GetHomeGraph')
+    ? { body: JSON.stringify(jGraph), setCookies: ['SIDCC=ny; Path=/; Domain=.google.com'] }
+    : { body: JSON.stringify([[jTraitsFor('p-hall'), jTraitsFor('p-kitchen')]]) }));
+  try {
+    const foyer = new FoyerClient({
+      web: { apiKey: API_KEY, getCookie: () => WEB_COOKIE, onSetCookies: async (list) => saved.push(...list) },
+    });
+    const protects = (await foyer.devices()).filter(isProtect);
+    assert.equal(protects.length, 2);
+    const traits = await foyer.traits(protects.map((d) => d.uuid));
+    assert.equal(traits.size, 2);
+
+    const [{ url, options }] = fake.calls;
+    assert.equal(url, 'https://googlehomefoyer-pa.clients6.google.com/$rpc/google.internal.home.foyer.v1.StructuresService/GetHomeGraph');
+    assert.equal(options.headers['content-type'], 'application/json+protobuf');
+    assert.equal(options.headers['x-goog-api-key'], API_KEY);
+    assert.equal(options.headers.origin, 'https://home.google.com');
+    assert.match(options.headers.authorization, /^SAPISIDHASH \d+_[0-9a-f]{40} SAPISID1PHASH \d+_[0-9a-f]{40} SAPISID3PHASH \d+_[0-9a-f]{40}$/);
+    assert.ok(!options.headers.cookie.includes('LSID'), 'cookies for accounts.google.com sendes ikke');
+    assert.ok(!options.headers.cookie.includes('__Host-'), 'host-cookies sendes ikke');
+    assert.deepEqual(saved, ['SIDCC=ny; Path=/; Domain=.google.com']);
+    assert.equal(foyer.via, 'cookie');
+  } finally {
+    fake.restore();
+  }
+});
+
+test('cookie-veien: 403 uten API-nøkkel er en nøkkelfeil, 401 er utlogging', async () => {
+  const unregistered = JSON.stringify([7, "Method doesn't allow unregistered callers (callers without established identity). Please use API Key"]);
+  let fake = fakeFetch(() => ({ status: 403, body: unregistered }));
+  try {
+    await assert.rejects(webCall('StructuresService', 'GetHomeGraph', '[]', { cookie: WEB_COOKIE, apiKey: API_KEY }),
+      (error) => error instanceof FoyerError && error.apiKey === true && error.auth === false);
+  } finally {
+    fake.restore();
+  }
+  fake = fakeFetch(() => ({ status: 401, body: JSON.stringify([16, 'Request had invalid authentication credentials.']) }));
+  try {
+    await assert.rejects(webCall('StructuresService', 'GetHomeGraph', '[]', { cookie: WEB_COOKIE, apiKey: API_KEY }),
+      (error) => error instanceof FoyerError && error.auth === true);
+  } finally {
+    fake.restore();
+  }
+});
+
+test('avvist issueToken: klienten går over til cookie-veien og blir der', async () => {
+  const refused = Object.assign(new Error('Google says this session is signed out (USER_LOGGED_OUT).'), {
+    name: 'NestAuthError', retryable: false,
+  });
+  let tokenCalls = 0;
+  const switched = [];
+  const fake = fakeFetch(() => ({ body: JSON.stringify(jGraph) }));
+  try {
+    const foyer = new FoyerClient({
+      getAccessToken: async () => { tokenCalls += 1; throw refused; },
+      web: { apiKey: API_KEY, getCookie: () => WEB_COOKIE },
+      log: (line) => switched.push(line),
+    });
+    assert.equal(foyer.via, 'token');
+    assert.equal((await foyer.devices()).filter(isProtect).length, 2);
+    assert.equal(foyer.via, 'cookie');
+    await foyer.devices();
+    assert.equal(tokenCalls, 1, 'token-veien prøves ikke igjen');
+    assert.equal(switched.length, 1);
+  } finally {
+    fake.restore();
+  }
+});
+
+test('nettverksbrudd mot issueToken bytter ikke vei', async () => {
+  const offline = Object.assign(new Error('Could not reach Google (ENOTFOUND)'), { name: 'NestAuthError', retryable: true });
+  const fake = fakeFetch(() => ({ body: JSON.stringify(jGraph) }));
+  try {
+    const foyer = new FoyerClient({
+      getAccessToken: async () => { throw offline; },
+      web: { apiKey: API_KEY, getCookie: () => WEB_COOKIE },
+    });
+    await assert.rejects(foyer.devices(), /ENOTFOUND/);
+    assert.equal(foyer.via, 'token');
+    assert.equal(fake.calls.length, 0);
+  } finally {
+    fake.restore();
+  }
+});
+
+test('uten issueToken er appen i ren Google Home-modus og prøver aldri home.nest.com', () => {
+  const app = makeApp({ issueToken: '', cookie: WEB_COOKIE, googleApiKey: API_KEY });
+  assert.equal(app._usingFoyer(), true);
+  assert.equal(app._nestPossible(), false);
+  assert.equal(app._webRoute(), true);
+  assert.equal(makeApp({ cookie: WEB_COOKIE })._webRoute(), false, 'uten nøkkel ingen cookie-vei');
+});
+
+test('avvist issueToken i home.nest.com-modus: appen går rett til Google Home via cookien', async () => {
+  const { NestAuthError } = require('../lib/nest-auth');
+  const app = makeApp({ cookie: WEB_COOKIE, googleApiKey: API_KEY, deviceKeys: { '18B4300000000001': '06CA01AC00000001' } });
+  app._connectionTrigger = { trigger: async () => {} };
+  app._buckets = [];
+  app._launchedAt = 0;
+  app._reauths = 0;
+  app._lastUpdate = null;
+  const slept = [];
+  app._sleep = async (ms) => { slept.push(ms); };
+
+  const client = {
+    appLaunch: async () => { throw new NestAuthError('Google says this session is signed out (USER_LOGGED_OUT).', { retryable: false }); },
+    invalidate() {},
+  };
+  app._client = client;
+  app._foyer = {
+    nestClient: client,
+    via: 'cookie',
+    devices: async () => parseHomeGraph(graph),
+    traits: async () => {
+      app._stopped = true;
+      return parseTraits(Buffer.concat([traitsFor('p-hall'), traitsFor('p-kitchen')]));
+    },
+  };
+
+  await app._run();
+
+  assert.equal(app._mode, 'foyer');
+  assert.ok(!slept.includes(30 * 60 * 1000), 'ingen halvtimes venting når cookie-veien virker');
+  assert.ok(app.states().has('06CA01AC00000001'));
+});
+

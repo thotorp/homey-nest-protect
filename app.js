@@ -10,8 +10,9 @@ const { buildWhereMap, deviceLabel, whereIdOf } = require('./lib/where');
 const { FoyerClient, FoyerError } = require('./lib/foyer');
 const { isProtect, deviceKey, foyerState } = require('./lib/foyer-protect');
 const { isSensorBucket, parseKryptonite, ageMinutes } = require('./lib/kryptonite');
+const { hasWebCookies } = require('./lib/google-web');
 const {
-  SETTING_ISSUE_TOKEN, SETTING_COOKIE, readSettings, validate, backoffMs,
+  SETTING_ISSUE_TOKEN, SETTING_COOKIE, SETTING_API_KEY, readSettings, validate, backoffMs,
 } = require('./lib/protect-config');
 
 // Navnene og romstrukturen endres sjelden, men de endres. En hel ny henting i
@@ -84,6 +85,11 @@ const MAX_CONSECUTIVE_REAUTHS = 3;
 // lenge det svarer, fordi long-pollen der gir alarmer på sekundet og mer data.
 // Slutter det å svare, går appen over til Google Homes egen backend med det
 // samme Google-tokenet, og prøver home.nest.com igjen en gang i timen.
+//
+// Har brukeren lagt inn API-nøkkelen fra home.google.com, har Google Home en
+// vei til: samme cookie, signert slik nettsiden gjør det. Den tas i bruk når
+// issueToken avvises, og er eneste vei for den som setter opp uten
+// issueToken (det må alle etter stengingen).
 
 // Hvor ofte alarmtilstanden hentes fra Google Home. Foyer har ingen long-poll,
 // så dette er forsinkelsen på et varsel i Homey. Varslerne selv uler uansett
@@ -173,7 +179,7 @@ class NestProtectApp extends Homey.App {
     // Nye verdier krever ny innlogging. Vi river ned og bygger opp igjen i
     // stedet for å forsøke å reparere en økt som tilhører en annen konto.
     this.homey.settings.on('set', (key) => {
-      if (key === SETTING_CONNECTION_MODE) {
+      if (key === SETTING_CONNECTION_MODE || key === SETTING_API_KEY) {
         this.scheduleRestart();
         return;
       }
@@ -214,8 +220,8 @@ class NestProtectApp extends Homey.App {
   client() {
     if (this._client) return this._client;
 
-    const { issueToken, cookie } = readSettings(this.homey.settings);
-    const problems = validate({ issueToken, cookie });
+    const { issueToken, cookie, apiKey } = readSettings(this.homey.settings);
+    const problems = validate({ issueToken, cookie, apiKey });
     if (problems.length > 0) {
       const error = new Error(this.homey.__(`error.${problems[0]}`));
       // Manglende verdier løser seg ikke av seg selv; enhetene skal vise det
@@ -309,7 +315,7 @@ class NestProtectApp extends Homey.App {
         if (this._usingFoyer()) {
           // En gang i timen ser vi om home.nest.com er tilbake. Den gir
           // alarmer på sekundet, så den er å foretrekke når den svarer.
-          if (!this._foyerForced() && Date.now() >= this._nestRetryAt) {
+          if (this._nestPossible() && Date.now() >= this._nestRetryAt) {
             this._nestRetryAt = Date.now() + NEST_RETRY_MS;
             try {
               await this._launch(client);
@@ -351,6 +357,25 @@ class NestProtectApp extends Homey.App {
       } catch (error) {
         attempt += 1;
         this.setConnected(false, error);
+
+        // Avviser Google issueToken for godt, men cookie-veien til Google Home
+        // er satt opp, prøver vi den før vi legger oss til å vente. Det er
+        // slik appen overlever at issueToken-adressen dør med home.nest.com.
+        if (this._mode === 'nest' && this._client && this._webRoute()
+          && error instanceof NestAuthError && error.retryable === false) {
+          try {
+            await this._pollFoyer(this._client);
+            this._mode = 'foyer';
+            this._nestRetryAt = Date.now() + NEST_RETRY_MS;
+            this.log(`The issue token was refused (${error.message}); switched to Google Home via the cookie`);
+            attempt = 0;
+            this.setConnected(true);
+            await this._sleep(FOYER_POLL_MS);
+            continue;
+          } catch (foyerError) {
+            this.error(`Google Home is not reachable either (${foyerError.message})`);
+          }
+        }
 
         // En trukket eller utløpt cookie løser seg sjelden ved å prøve igjen
         // med en gang, så vi venter lenge. Men vi gir aldri helt opp: en app
@@ -413,13 +438,40 @@ class NestProtectApp extends Homey.App {
     return this.homey.settings.get(SETTING_CONNECTION_MODE) === 'googlehome';
   }
 
+  // Uten issueToken finnes ingen vei til home.nest.com; da er Google Home alt.
+  _webOnly() {
+    return !readSettings(this.homey.settings).issueToken;
+  }
+
+  // Om det er noe poeng i å prøve home.nest.com igjen.
+  _nestPossible() {
+    return !this._foyerForced() && !this._webOnly();
+  }
+
   _usingFoyer() {
-    return this._foyerForced() || this._mode === 'foyer';
+    return this._foyerForced() || this._webOnly() || this._mode === 'foyer';
+  }
+
+  // Cookie-veien krever API-nøkkelen og en cookie som kan signere kallene.
+  _webRoute() {
+    const { cookie, apiKey } = readSettings(this.homey.settings);
+    return Boolean(apiKey) && hasWebCookies(cookie);
   }
 
   _foyerClient(client) {
     if (!this._foyer || this._foyer.nestClient !== client) {
-      this._foyer = new FoyerClient({ getAccessToken: () => client.googleAccessToken() });
+      const { issueToken, apiKey } = readSettings(this.homey.settings);
+      this._foyer = new FoyerClient({
+        getAccessToken: issueToken ? () => client.googleAccessToken() : null,
+        // Cookien leses fra klienten for hvert kall, så rotasjoner fra
+        // issueToken-veien og fra Google Home havner i samme krukke.
+        web: this._webRoute() ? {
+          apiKey,
+          getCookie: () => client.cookie,
+          onSetCookies: (setCookies) => client.absorbSetCookies(setCookies),
+        } : null,
+        log: (...args) => this.log('[googlehome]', ...args),
+      });
       this._foyer.nestClient = client;
     }
     return this._foyer;
@@ -437,7 +489,7 @@ class NestProtectApp extends Homey.App {
       // Home/Away finnes ikke i Foyer ennå. Ukjent er ærligere enn å la
       // forrige kjente verdi stå som om den var fersk.
       this._away = null;
-      this.log(`Google Home: ${devices.length} alarm(s)`);
+      this.log(`Google Home: ${devices.length} alarm(s) via ${foyer.via}`);
     }
 
     if (this._foyerDevices.length === 0) {
@@ -822,11 +874,12 @@ class NestProtectApp extends Homey.App {
 
   // Alt innstillingssiden trenger, i ett kall.
   status() {
-    const { issueToken, cookie } = readSettings(this.homey.settings);
+    const { issueToken, cookie, apiKey } = readSettings(this.homey.settings);
+    const problems = validate({ issueToken, cookie, apiKey });
 
     return {
-      configured: validate({ issueToken, cookie }).length === 0,
-      problems: validate({ issueToken, cookie }),
+      configured: problems.length === 0,
+      problems,
       connected: this._connected,
       lastError: this._lastError,
       lastUpdate: this._lastUpdate,
@@ -841,6 +894,10 @@ class NestProtectApp extends Homey.App {
       // 'nest' eller 'googlehome', så en diagnoserapport viser hvilken vei
       // dataene kom etter stengingen av home.nest.com.
       backend: this._usingFoyer() ? 'googlehome' : 'nest',
+      // Hvilken vei inn til Google Home ('token' eller 'cookie'), og om
+      // cookie-veien i det hele tatt er satt opp. Aldri selve nøkkelen.
+      googleHomeVia: this._usingFoyer() && this._foyer ? this._foyer.via : null,
+      googleHomeCookieRoute: this._webRoute(),
       devices: [...this._states.values()].map(({ state, label }) => ({
         id: state.id,
         label,
@@ -861,15 +918,33 @@ class NestProtectApp extends Homey.App {
 
   // Brukes av innstillingssiden før lagring, slik at brukeren får vite med en
   // gang om verdiene duger i stedet for å lure på hvorfor det er stille.
-  async testCredentials({ issueToken, cookie }) {
-    const problems = validate({ issueToken, cookie });
+  //
+  // Med issueToken prøves home.nest.com først. Svarer den ikke, eller finnes
+  // det ikke noe issueToken, prøves Google Home via cookien. Etter stengingen
+  // er det den siste som avgjør.
+  async testCredentials({ issueToken, cookie, apiKey = '' }) {
+    const problems = validate({ issueToken, cookie, apiKey });
     if (problems.length > 0) throw new Error(this.homey.__(`error.${problems[0]}`));
 
-    const client = new NestClient({ issueToken, cookie });
-    const buckets = await client.appLaunch();
-    const protects = buckets.filter((b) => String(b.object_key || '').startsWith('topaz.'));
+    let nestError = null;
+    if (issueToken) {
+      try {
+        const client = new NestClient({ issueToken, cookie });
+        const buckets = await client.appLaunch();
+        const protects = buckets.filter((b) => String(b.object_key || '').startsWith('topaz.'));
+        return { deviceCount: protects.length, via: 'nest' };
+      } catch (error) {
+        nestError = error;
+      }
+    }
 
-    return { deviceCount: protects.length };
+    if (!apiKey || !hasWebCookies(cookie)) throw nestError;
+
+    // Rotasjoner fra testen lagres ikke: verdiene er ikke lagret ennå, og
+    // lagringen etterpå skriver den innlimte cookien uansett.
+    const foyer = new FoyerClient({ web: { apiKey, getCookie: () => cookie } });
+    const devices = (await foyer.devices()).filter(isProtect);
+    return { deviceCount: devices.length, via: 'googlehome' };
   }
 
   registerFlowCards() {
