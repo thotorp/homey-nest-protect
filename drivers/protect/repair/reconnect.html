@@ -20,6 +20,9 @@
               font-family: ui-monospace, monospace; font-size: 0.72em; line-height: 1.4;
               border: 1px solid rgba(128,128,128,0.4); border-radius: 6px;
               background: transparent; color: inherit; resize: vertical; }
+  .np input.key { width: 100%; padding: 9px 10px; font-family: ui-monospace, monospace;
+              font-size: 0.72em; border: 1px solid rgba(128,128,128,0.4); border-radius: 6px;
+              background: transparent; color: inherit; }
   .np .buttons { display: flex; gap: 10px; margin-top: 18px; }
   .np .buttons button { flex: 1; padding: 11px; font-size: 0.95em; border-radius: 6px;
               cursor: pointer; border: 1px solid rgba(128,128,128,0.4);
@@ -65,6 +68,9 @@
 
   <label for="cookie" id="cookieLabel"></label>
   <textarea id="cookie" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+  <label for="apiKey" id="apiKeyLabel"></label>
+  <input id="apiKey" class="key" spellcheck="false" autocomplete="off" autocapitalize="off" />
+  <p class="scope" id="apiKeyHint" style="margin:6px 0 0"></p>
 
   <div id="chromeWarn" class="chrome-warn hidden"></div>
 
@@ -123,6 +129,7 @@
 
   var issueTokenEl = document.getElementById('issueToken');
   var cookieEl = document.getElementById('cookie');
+  var apiKeyEl = document.getElementById('apiKey');
   var testBtn = document.getElementById('test');
   var saveBtn = document.getElementById('save');
 
@@ -131,7 +138,8 @@
   // Tekstene har samme id som nøkkelen i pair-seksjonen.
   var textIds = ['addonTitle', 'addonStep1', 'addonStep2', 'addonStep3', 'addonStep4',
     'troubleTitle', 'trouble1', 'trouble2', 'manualTitle', 'curlLabel', 'manualNote',
-    'chromeTitle', 'chromeText', 'chromeWarn', 'step1', 'step2', 'step3', 'step4', 'step5'];
+    'chromeTitle', 'chromeText', 'chromeWarn', 'step1', 'step2', 'step3', 'step4', 'step5',
+    'apiKeyHint'];
   for (var i = 0; i < textIds.length; i++) {
     document.getElementById(textIds[i]).textContent = t(textIds[i]);
   }
@@ -144,6 +152,7 @@
   document.getElementById('curl').placeholder = t('curlPlaceholder');
   document.getElementById('issueTokenLabel').textContent = t('issueToken');
   document.getElementById('cookieLabel').textContent = t('cookie');
+  document.getElementById('apiKeyLabel').textContent = t('apiKey');
   testBtn.textContent = t('test');
   saveBtn.textContent = t('save');
 
@@ -163,6 +172,7 @@
     if (error || !value) return;
     if (value.issueToken) issueTokenEl.value = value.issueToken;
     if (value.cookie) cookieEl.value = value.cookie;
+    if (value.apiKey) apiKeyEl.value = value.apiKey;
     checkBrowser();
   });
 
@@ -174,7 +184,8 @@
   function values() {
     return {
       issueToken: issueTokenEl.value.trim(),
-      cookie: cookieEl.value.trim()
+      cookie: cookieEl.value.trim(),
+      apiKey: apiKeyEl.value.trim()
     };
   }
 
@@ -229,7 +240,13 @@
         c = lower.indexOf('cookie:', c + 7);
       }
     }
-    return { issueToken: token, cookie: cookie };
+    // Fra home.google.com: API-nøkkelen står i en egen header.
+    var apiKey = '', k = s.toLowerCase().indexOf('x-goog-api-key:');
+    if (k >= 0) {
+      var found = s.slice(k + 15).trim().match(/^AIza[0-9A-Za-z_-]{35}/);
+      if (found) apiKey = found[0];
+    }
+    return { issueToken: token, cookie: cookie, apiKey: apiKey };
   }
 
   var curlEl = document.getElementById('curl');
@@ -240,8 +257,10 @@
     var parsed = parseCurl(raw);
     if (parsed.issueToken) issueTokenEl.value = parsed.issueToken;
     if (parsed.cookie) cookieEl.value = parsed.cookie;
+    if (parsed.apiKey) apiKeyEl.value = parsed.apiKey;
     checkBrowser();
-    curlNoteEl.textContent = (parsed.issueToken && parsed.cookie) ? t('curlOk') : t('curlMiss');
+    curlNoteEl.textContent = (parsed.issueToken && parsed.cookie) ? t('curlOk')
+      : (parsed.cookie && parsed.apiKey ? t('curlOkGoogle') : t('curlMiss'));
   });
 
   testBtn.addEventListener('click', function () {

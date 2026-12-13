@@ -1,6 +1,6 @@
 {
   "error": {
-    "missingIssueToken": "The issue token is missing. Copy it from your browser as described in the app settings.",
+    "missingIssueToken": "The issue token is missing. Copy it from your browser as described in the app settings. After home.nest.com has closed on 25 January 2027, the cookie and the Google Home API key are enough on their own.",
     "badIssueToken": "That does not look like a Nest issue token. It should start with https://accounts.google.com/o/oauth2/iframerpc and contain login_hint.",
     "missingCookie": "The cookie is missing. Copy it from your browser as described in the app settings.",
     "badCookie": "That cookie has no __Secure-3PSID value, which is the one the session depends on.",
@@ -11,7 +11,9 @@
     "disconnected": "No connection to Nest.",
     "deviceGone": "This device is no longer on the Nest account.",
     "noSensors": "No Nest Temperature Sensors were found on this account.",
-    "sensorStale": "This sensor has not reported to Nest for several hours. Check its battery."
+    "sensorStale": "This sensor has not reported to Nest for several hours. Check its battery.",
+    "badApiKey": "That does not look like a Google Home API key. It starts with AIza and is 39 characters long.",
+    "badWebCookie": "Without an issue token, the cookie must contain SAPISID. Copy it again from home.google.com with the setup helper."
   },
   "settings": {
     "title": "Nest Protect",
@@ -48,16 +50,16 @@
     "wired": "mains",
     "battery": "battery",
     "curlLabel": "Paste from Firefox",
-    "curlPlaceholder": "Right-click the issueToken request in the developer tools → Copy Value → Copy as cURL, then paste it here",
+    "curlPlaceholder": "Right-click the issueToken request (home.nest.com) or the GetHomeGraph request (home.google.com) in the developer tools → Copy Value → Copy as cURL, then paste it here",
     "curlOk": "Filled in Issue token and Cookie. Now test the connection.",
-    "curlMiss": "Couldn't find both values in that paste. Check you copied the issueToken request as cURL.",
+    "curlMiss": "Couldn't find the values in that paste. Copy the issueToken request from home.nest.com or the GetHomeGraph request from home.google.com as cURL.",
     "cookieRotation": "Cookie refreshed by Google: __when__ (__count__× since the app started)",
     "cookieRotationNever": "Cookie refreshed by Google: not yet since the app started",
     "addonTitle": "Easiest: the Firefox add-on",
     "addonStep1": "Install the setup helper in Firefox:",
     "addonLink": "Nest Protect for Homey — setup helper",
-    "addonStep2": "Open home.nest.com in Firefox, sign in with Google and wait until your home appears. Use a Firefox profile you don't browse with every day; you can create one at about:profiles.",
-    "addonStep3": "Click the add-on's icon and copy both values into the fields below.",
+    "addonStep2": "Open home.nest.com in Firefox, sign in with Google and wait until your home appears. Then open home.google.com in the same window, so the add-on also picks up the Google Home API key. After 25 January 2027, home.google.com alone is enough. Use a Firefox profile you don't browse with every day; you can create one at about:profiles.",
+    "addonStep3": "Click the add-on's icon and copy the values into the fields below.",
     "addonStep4": "Close the window afterwards, but don't sign out of Google, and don't use Google in that profile later. Signing out ends the session, and everyday browsing in the same profile can make it stop working.",
     "troubleTitle": "Add-on can't find the values?",
     "trouble1": "Click the shield icon at the far left of the address bar and choose Clear cookies and site data. This only affects home.nest.com. Reload the page and sign in if asked.",
@@ -66,7 +68,14 @@
     "manualNote": "Keep Enhanced Tracking Protection on. Turning it off can make the Google sign-in loop instead of helping.",
     "chromeTitle": "Why not Chrome or Edge?",
     "chromeText": "They have been tested and don't work for this. Since 2026 they tie your Google sign-in to your computer's security chip, as protection against cookie theft. Values copied from them stop working after about two and a half hours, and no app can renew them. Firefox doesn't do this. Safari on a Mac may also work, but hasn't been tested.",
-    "chromeWarn": "These values come from Chrome or Edge and will stop working after about two and a half hours. Use Firefox instead."
+    "chromeWarn": "These values come from Chrome or Edge and will stop working after about two and a half hours. Use Firefox instead.",
+    "apiKey": "Google Home API key",
+    "apiKeyHint": "Lets the app reach Google Home with the cookie alone, which keeps it working after home.nest.com closes on 25 January 2027. It is the public key home.google.com itself uses, not a password. The setup helper copies it when you open home.google.com.",
+    "curlOkGoogle": "Filled in Cookie and Google Home API key. Now test the connection.",
+    "backendNest": "Data from home.nest.com",
+    "backendGoogleHome": "Data from Google Home, signed in with the __via__",
+    "viaToken": "issue token",
+    "viaCookie": "cookie and API key"
   },
   "pair": {
     "repairTitle": "Reconnect to Nest",
@@ -88,14 +97,14 @@
     "step4": "No issueToken request? Click the shield icon at the far left of the address bar, choose Clear cookies and site data, reload and sign in again.",
     "step5": "Close the window afterwards, but don't sign out of Google, and don't use Google in that profile later.",
     "curlLabel": "Paste from Firefox",
-    "curlPlaceholder": "Right-click the issueToken request in the developer tools → Copy Value → Copy as cURL, then paste it here",
+    "curlPlaceholder": "Right-click the issueToken request (home.nest.com) or the GetHomeGraph request (home.google.com) in the developer tools → Copy Value → Copy as cURL, then paste it here",
     "curlOk": "Filled in Issue token and Cookie. Now test the connection.",
-    "curlMiss": "Couldn't find both values in that paste. Check you copied the issueToken request as cURL.",
+    "curlMiss": "Couldn't find the values in that paste. Copy the issueToken request from home.nest.com or the GetHomeGraph request from home.google.com as cURL.",
     "addonTitle": "Easiest: the Firefox add-on",
     "addonStep1": "Install the setup helper in Firefox:",
     "addonLink": "Nest Protect for Homey — setup helper",
-    "addonStep2": "Open home.nest.com in Firefox, sign in with Google and wait until your home appears. Use a Firefox profile you don't browse with every day; you can create one at about:profiles.",
-    "addonStep3": "Click the add-on's icon and copy both values into the fields below.",
+    "addonStep2": "Open home.nest.com in Firefox, sign in with Google and wait until your home appears. Then open home.google.com in the same window, so the add-on also picks up the Google Home API key. After 25 January 2027, home.google.com alone is enough. Use a Firefox profile you don't browse with every day; you can create one at about:profiles.",
+    "addonStep3": "Click the add-on's icon and copy the values into the fields below.",
     "addonStep4": "Close the window afterwards, but don't sign out of Google, and don't use Google in that profile later. Signing out ends the session, and everyday browsing in the same profile can make it stop working.",
     "troubleTitle": "Add-on can't find the values?",
     "trouble1": "Click the shield icon at the far left of the address bar and choose Clear cookies and site data. This only affects home.nest.com. Reload the page and sign in if asked.",
@@ -104,6 +113,9 @@
     "manualNote": "Keep Enhanced Tracking Protection on. Turning it off can make the Google sign-in loop instead of helping.",
     "chromeTitle": "Why not Chrome or Edge?",
     "chromeText": "They have been tested and don't work for this. Since 2026 they tie your Google sign-in to your computer's security chip, as protection against cookie theft. Values copied from them stop working after about two and a half hours, and no app can renew them. Firefox doesn't do this. Safari on a Mac may also work, but hasn't been tested.",
-    "chromeWarn": "These values come from Chrome or Edge and will stop working after about two and a half hours. Use Firefox instead."
+    "chromeWarn": "These values come from Chrome or Edge and will stop working after about two and a half hours. Use Firefox instead.",
+    "apiKey": "Google Home API key",
+    "apiKeyHint": "Lets the app reach Google Home with the cookie alone, which keeps it working after home.nest.com closes on 25 January 2027. It is the public key home.google.com itself uses, not a password. The setup helper copies it when you open home.google.com.",
+    "curlOkGoogle": "Filled in Cookie and Google Home API key. Now test the connection."
   }
 }

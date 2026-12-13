@@ -20,6 +20,7 @@ module.exports = {
     return homey.app.testCredentials({
       issueToken: String((body && body.issueToken) || '').trim(),
       cookie: String((body && body.cookie) || '').trim(),
+      apiKey: String((body && body.apiKey) || '').trim(),
     });
   },
 };

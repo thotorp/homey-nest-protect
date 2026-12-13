@@ -3,7 +3,7 @@
 const Homey = require('homey');
 const {
   capabilitiesFor, readSettings, validate,
-  SETTING_ISSUE_TOKEN, SETTING_COOKIE,
+  SETTING_ISSUE_TOKEN, SETTING_COOKIE, SETTING_API_KEY,
 } = require('../../lib/protect-config');
 
 // Varslerne finnes allerede i appens tilstand når paringen åpnes, siden løkka
@@ -31,13 +31,14 @@ class ProtectDriver extends Homey.Driver {
     // «Cookien mangler», som forsterket inntrykket. Innstillingssiden viser
     // den likevel, så gevinsten var innbilt og forvirringen ekte.
     session.setHandler('getCredentials', async () => {
-      const { issueToken, cookie } = readSettings(this.homey.settings);
-      return { issueToken, cookie };
+      const { issueToken, cookie, apiKey } = readSettings(this.homey.settings);
+      return { issueToken, cookie, apiKey };
     });
 
     session.setHandler('testCredentials', async (input) => this.homey.app.testCredentials({
       issueToken: String((input && input.issueToken) || '').trim(),
       cookie: String((input && input.cookie) || '').trim(),
+      apiKey: String((input && input.apiKey) || '').trim(),
     }));
 
     session.setHandler('saveCredentials', async (input) => {
@@ -46,12 +47,16 @@ class ProtectDriver extends Homey.Driver {
       // Blankt felt betyr behold, ikke slett. En reparasjon skal aldri kunne
       // gjøre tilstanden verre enn den var da den ble åpnet.
       const cookie = String((input && input.cookie) || '').trim() || current.cookie;
+      const apiKey = String((input && input.apiKey) || '').trim() || current.apiKey;
 
       // Samme validering som appen selv bruker, så en avkortet innliming
       // stoppes her framfor å bli lagret og feile stille et minutt senere.
-      const problems = validate({ issueToken, cookie });
+      const problems = validate({ issueToken, cookie, apiKey });
       if (problems.length > 0) throw new Error(this.homey.__(`error.${problems[0]}`));
 
+      // Nøkkelen først: hver skriving får appen til å koble til på nytt, og
+      // den siste skal ha alle verdiene på plass.
+      if (apiKey !== current.apiKey) await this.homey.settings.set(SETTING_API_KEY, apiKey);
       await this.homey.settings.set(SETTING_ISSUE_TOKEN, issueToken);
       await this.homey.settings.set(SETTING_COOKIE, cookie);
       this.log('New credentials saved from repair');

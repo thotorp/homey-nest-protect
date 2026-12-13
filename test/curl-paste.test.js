@@ -50,7 +50,7 @@ test('vanlig tekst gir tomme verdier, ikke feil', () => {
   const r = parseCurl('bare noe rot uten en url');
   assert.equal(r.issueToken, '');
   assert.equal(r.cookie, '');
-  assert.deepEqual(parseCurl(undefined), { issueToken: '', cookie: '' });
+  assert.deepEqual(parseCurl(undefined), { issueToken: '', cookie: '', apiKey: '' });
 });
 
 test('kontrolltegn oppdages tegn for tegn', () => {
@@ -77,3 +77,58 @@ test('Firefox «Kopier som cURL» for Windows gir begge verdiene', () => {
   assert.equal(parsed.issueToken, url);
   assert.equal(parsed.cookie, cookie);
 });
+
+// Fra home.google.com: GetHomeGraph-kallet, kopiert som cURL (Windows) fra
+// Firefox. Formen er som en ekte fangst 13.12.2026, med oppdiktede verdier.
+const API_KEY = `AIza${'k'.repeat(35)}`;
+const GOOGLE_COOKIE = 'SID=g.a000s; __Secure-3PSID=g.a000p3; SAPISID=sap/x; __Secure-1PAPISID=sap/x; __Secure-3PAPISID=sap/x';
+const GOOGLE_CURL = 'curl.exe ^"https://googlehomefoyer-pa.clients6.google.com/^$rpc/google.internal.home.foyer.v1.StructuresService/GetHomeGraph^" ^\n'
+  + '  --compressed ^\n  -X POST ^\n'
+  + '  -H ^"X-Server-Token: CAMSEhUJ^" ^\n'
+  + `  -H ^"X-Goog-Api-Key: ${API_KEY}^" ^\n`
+  + '  -H ^"Authorization: SAPISIDHASH 1797178964_abc SAPISID1PHASH 1797178964_abc^" ^\n'
+  + `  -H ^"Cookie: ${GOOGLE_COOKIE}^" ^\n`
+  + '  --data-raw ^"^[null,null^]^"';
+
+test('home.google.com: cookie og API-nøkkel, intet issueToken', () => {
+  const parsed = parseCurl(GOOGLE_CURL);
+  assert.equal(parsed.issueToken, '');
+  assert.equal(parsed.cookie, GOOGLE_COOKIE);
+  assert.equal(parsed.apiKey, API_KEY);
+  assert.deepEqual(config.validate(parsed), [], 'nok til ren Google Home-modus');
+});
+
+test('en avkuttet API-nøkkel tas ikke med', () => {
+  assert.equal(parseCurl(GOOGLE_CURL.replace(API_KEY, API_KEY.slice(0, 20))).apiKey, '');
+});
+
+// Innstillingssiden og reparasjonsvisningen kan ikke importere moduler og har
+// egne kopier av tolkeren. Kopiene hentes ut av HTML-en og kjøres mot de samme
+// innlimingene, så de ikke glir fra referansen.
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+function pageParser(file) {
+  const html = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+  const start = html.indexOf('function stripCaret(');
+  const end = html.indexOf('return { issueToken: token', start);
+  const close = html.indexOf('}', end);
+  assert.ok(start > 0 && end > start, `fant ikke tolkeren i ${file}`);
+  const source = `${html.slice(start, close + 1)}\n}`;
+  const context = {};
+  vm.runInNewContext(`${source}\nthis.parseCurl = parseCurl;`, context);
+  return context.parseCurl;
+}
+
+for (const file of ['settings/index.html', 'drivers/protect/repair/reconnect.html']) {
+  test(`kopien i ${file} gir det samme som referansen`, () => {
+    const parse = pageParser(file);
+    const firefoxNest = 'curl.exe ^"https://accounts.google.com/o/oauth2/iframerpc?action=issueToken^&login_hint=A^&client_id=B^" ^\n'
+      + '  -H ^"Cookie: NID=n1; __Secure-3PSID=g.a000y^"';
+    for (const input of [BASH, GOOGLE_CURL, firefoxNest, 'bare tekst']) {
+      assert.deepEqual({ ...parse(input) }, parseCurl(input));
+    }
+  });
+}
+

@@ -1,6 +1,6 @@
 {
   "error": {
-    "missingIssueToken": "Issue token mangler. Kopier den fra nettleseren slik det står beskrevet i appinnstillingene.",
+    "missingIssueToken": "Issue token mangler. Kopier den fra nettleseren slik det står beskrevet i appinnstillingene. Etter at home.nest.com stenger 25. januar 2027, holder cookien og Google Home-API-nøkkelen alene.",
     "badIssueToken": "Dette ser ikke ut som en Nest issue token. Den skal begynne med https://accounts.google.com/o/oauth2/iframerpc og inneholde login_hint.",
     "missingCookie": "Cookien mangler. Kopier den fra nettleseren slik det står beskrevet i appinnstillingene.",
     "badCookie": "Denne cookien har ingen __Secure-3PSID-verdi, og det er den økten hviler på.",
@@ -11,7 +11,9 @@
     "disconnected": "Ingen forbindelse til Nest.",
     "deviceGone": "Denne enheten finnes ikke lenger på Nest-kontoen.",
     "noSensors": "Fant ingen Nest temperatursensorer på denne kontoen.",
-    "sensorStale": "Sensoren har ikke rapportert til Nest på flere timer. Sjekk batteriet."
+    "sensorStale": "Sensoren har ikke rapportert til Nest på flere timer. Sjekk batteriet.",
+    "badApiKey": "Det ser ikke ut som en Google Home-API-nøkkel. Den starter med AIza og er 39 tegn lang.",
+    "badWebCookie": "Uten issue token må cookien inneholde SAPISID. Kopier den på nytt fra home.google.com med oppsett-hjelperen."
   },
   "settings": {
     "title": "Nest Protect",
@@ -48,16 +50,16 @@
     "wired": "nett",
     "battery": "batteri",
     "curlLabel": "Lim inn fra Firefox",
-    "curlPlaceholder": "Høyreklikk issueToken-forespørselen i utviklerverktøyene → Kopier verdi → Kopier som cURL, og lim inn her",
+    "curlPlaceholder": "Høyreklikk issueToken-forespørselen (home.nest.com) eller GetHomeGraph-forespørselen (home.google.com) i utviklerverktøyene → Kopier verdi → Kopier som cURL, og lim inn her",
     "curlOk": "Fylte ut Issue token og Cookie. Test forbindelsen nå.",
-    "curlMiss": "Fant ikke begge verdiene i innlimingen. Sjekk at du kopierte issueToken-forespørselen som cURL.",
+    "curlMiss": "Fant ikke verdiene i innlimingen. Kopier issueToken-forespørselen fra home.nest.com eller GetHomeGraph-forespørselen fra home.google.com som cURL.",
     "cookieRotation": "Cookie fornyet av Google: __when__ (__count__ ganger siden appen startet)",
     "cookieRotationNever": "Cookie fornyet av Google: ikke ennå siden appen startet",
     "addonTitle": "Enklest: Firefox-tillegget",
     "addonStep1": "Installer oppsett-hjelperen i Firefox:",
     "addonLink": "Nest Protect for Homey — setup helper",
-    "addonStep2": "Åpne home.nest.com i Firefox, logg inn med Google og vent til hjemmet ditt vises. Bruk en Firefox-profil du ikke surfer med til vanlig; du kan lage en på about:profiles.",
-    "addonStep3": "Klikk tilleggets ikon og kopier begge verdiene inn i feltene under.",
+    "addonStep2": "Åpne home.nest.com i Firefox, logg inn med Google og vent til hjemmet ditt vises. Åpne så home.google.com i samme vindu, så tillegget også får med Google Home-API-nøkkelen. Etter 25. januar 2027 holder det med home.google.com. Bruk en Firefox-profil du ikke surfer med til vanlig; du kan lage en på about:profiles.",
+    "addonStep3": "Klikk tilleggets ikon og kopier verdiene inn i feltene under.",
     "addonStep4": "Lukk vinduet etterpå, men ikke logg ut av Google, og ikke bruk Google i den profilen senere. Utlogging avslutter økten, og vanlig surfing i samme profil kan få den til å slutte å virke.",
     "troubleTitle": "Finner ikke tillegget verdiene?",
     "trouble1": "Klikk skjold-ikonet helt til venstre i adressefeltet og velg Fjern infokapsler og nettstedsdata. Det gjelder bare home.nest.com. Last siden på nytt og logg inn hvis du blir bedt om det.",
@@ -66,7 +68,14 @@
     "manualNote": "La Utvidet sporingsbeskyttelse stå på. Slår du den av, kan Google-innloggingen gå i ring i stedet for å hjelpe.",
     "chromeTitle": "Hvorfor ikke Chrome eller Edge?",
     "chromeText": "De er testet og virker ikke til dette. Siden 2026 knytter de Google-innloggingen din til sikkerhetsbrikken i datamaskinen, som beskyttelse mot tyveri av cookies. Verdier kopiert derfra slutter å virke etter rundt to og en halv time, og ingen app kan fornye dem. Firefox gjør ikke dette. Safari på Mac kan også virke, men er ikke testet.",
-    "chromeWarn": "Disse verdiene kommer fra Chrome eller Edge og slutter å virke etter rundt to og en halv time. Bruk Firefox i stedet."
+    "chromeWarn": "Disse verdiene kommer fra Chrome eller Edge og slutter å virke etter rundt to og en halv time. Bruk Firefox i stedet.",
+    "apiKey": "Google Home-API-nøkkel",
+    "apiKeyHint": "Lar appen nå Google Home med cookien alene, slik at den virker videre etter at home.nest.com stenger 25. januar 2027. Det er den offentlige nøkkelen home.google.com selv bruker, ikke et passord. Oppsett-hjelperen kopierer den når du åpner home.google.com.",
+    "curlOkGoogle": "Fylte ut Cookie og Google Home-API-nøkkel. Test forbindelsen nå.",
+    "backendNest": "Data fra home.nest.com",
+    "backendGoogleHome": "Data fra Google Home, innlogget med __via__",
+    "viaToken": "issue token",
+    "viaCookie": "cookie og API-nøkkel"
   },
   "pair": {
     "repairTitle": "Koble til Nest på nytt",
@@ -88,14 +97,14 @@
     "step4": "Ingen issueToken-forespørsel? Klikk skjold-ikonet helt til venstre i adressefeltet, velg Fjern infokapsler og nettstedsdata, last siden på nytt og logg inn igjen.",
     "step5": "Lukk vinduet etterpå, men ikke logg ut av Google, og ikke bruk Google i den profilen senere.",
     "curlLabel": "Lim inn fra Firefox",
-    "curlPlaceholder": "Høyreklikk issueToken-forespørselen i utviklerverktøyene → Kopier verdi → Kopier som cURL, og lim inn her",
+    "curlPlaceholder": "Høyreklikk issueToken-forespørselen (home.nest.com) eller GetHomeGraph-forespørselen (home.google.com) i utviklerverktøyene → Kopier verdi → Kopier som cURL, og lim inn her",
     "curlOk": "Fylte ut Issue token og Cookie. Test forbindelsen nå.",
-    "curlMiss": "Fant ikke begge verdiene i innlimingen. Sjekk at du kopierte issueToken-forespørselen som cURL.",
+    "curlMiss": "Fant ikke verdiene i innlimingen. Kopier issueToken-forespørselen fra home.nest.com eller GetHomeGraph-forespørselen fra home.google.com som cURL.",
     "addonTitle": "Enklest: Firefox-tillegget",
     "addonStep1": "Installer oppsett-hjelperen i Firefox:",
     "addonLink": "Nest Protect for Homey — setup helper",
-    "addonStep2": "Åpne home.nest.com i Firefox, logg inn med Google og vent til hjemmet ditt vises. Bruk en Firefox-profil du ikke surfer med til vanlig; du kan lage en på about:profiles.",
-    "addonStep3": "Klikk tilleggets ikon og kopier begge verdiene inn i feltene under.",
+    "addonStep2": "Åpne home.nest.com i Firefox, logg inn med Google og vent til hjemmet ditt vises. Åpne så home.google.com i samme vindu, så tillegget også får med Google Home-API-nøkkelen. Etter 25. januar 2027 holder det med home.google.com. Bruk en Firefox-profil du ikke surfer med til vanlig; du kan lage en på about:profiles.",
+    "addonStep3": "Klikk tilleggets ikon og kopier verdiene inn i feltene under.",
     "addonStep4": "Lukk vinduet etterpå, men ikke logg ut av Google, og ikke bruk Google i den profilen senere. Utlogging avslutter økten, og vanlig surfing i samme profil kan få den til å slutte å virke.",
     "troubleTitle": "Finner ikke tillegget verdiene?",
     "trouble1": "Klikk skjold-ikonet helt til venstre i adressefeltet og velg Fjern infokapsler og nettstedsdata. Det gjelder bare home.nest.com. Last siden på nytt og logg inn hvis du blir bedt om det.",
@@ -104,6 +113,9 @@
     "manualNote": "La Utvidet sporingsbeskyttelse stå på. Slår du den av, kan Google-innloggingen gå i ring i stedet for å hjelpe.",
     "chromeTitle": "Hvorfor ikke Chrome eller Edge?",
     "chromeText": "De er testet og virker ikke til dette. Siden 2026 knytter de Google-innloggingen din til sikkerhetsbrikken i datamaskinen, som beskyttelse mot tyveri av cookies. Verdier kopiert derfra slutter å virke etter rundt to og en halv time, og ingen app kan fornye dem. Firefox gjør ikke dette. Safari på Mac kan også virke, men er ikke testet.",
-    "chromeWarn": "Disse verdiene kommer fra Chrome eller Edge og slutter å virke etter rundt to og en halv time. Bruk Firefox i stedet."
+    "chromeWarn": "Disse verdiene kommer fra Chrome eller Edge og slutter å virke etter rundt to og en halv time. Bruk Firefox i stedet.",
+    "apiKey": "Google Home-API-nøkkel",
+    "apiKeyHint": "Lar appen nå Google Home med cookien alene, slik at den virker videre etter at home.nest.com stenger 25. januar 2027. Det er den offentlige nøkkelen home.google.com selv bruker, ikke et passord. Oppsett-hjelperen kopierer den når du åpner home.google.com.",
+    "curlOkGoogle": "Fylte ut Cookie og Google Home-API-nøkkel. Test forbindelsen nå."
   }
 }
