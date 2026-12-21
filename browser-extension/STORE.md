@@ -32,7 +32,7 @@ Important: the cookie gives full access to your Google account. Only paste it in
 
 Not affiliated with Google, Nest, or Athom.
 
-Source code: https://github.com/torp93/homey-nest-protect/tree/main/browser-extension
+Source code: https://github.com/thotorp/homey-nest-protect/tree/main/browser-extension
 
 ## Privacy practices tab
 
@@ -60,7 +60,7 @@ Certify all three:
 - I do not use or transfer user data to determine creditworthiness or for lending purposes.
 
 **Privacy policy URL**
-https://github.com/torp93/homey-nest-protect/blob/main/browser-extension/PRIVACY.md
+https://github.com/thotorp/homey-nest-protect/blob/main/browser-extension/PRIVACY.md
 
 # addons.mozilla.org listing (Firefox)
 
@@ -99,7 +99,7 @@ Chrome.
 My add-on doesn't fit into any of the categories
 
 **Support website**
-https://github.com/torp93/homey-nest-protect/issues
+https://github.com/thotorp/homey-nest-protect/issues
 
 **License**
 MIT License

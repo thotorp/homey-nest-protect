@@ -55,4 +55,4 @@ messages, and bug reports.
 
 ## Contact
 
-Questions or concerns: https://github.com/torp93/homey-nest-protect/issues
+Questions or concerns: https://github.com/thotorp/homey-nest-protect/issues

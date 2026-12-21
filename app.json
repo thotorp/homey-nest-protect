@@ -62,15 +62,15 @@
         "username": "torpthomas"
       },
       "githubSponsors": {
-        "username": "torp93"
+        "username": "thotorp"
       }
     }
   },
   "bugs": {
-    "url": "https://github.com/torp93/homey-nest-protect/issues"
+    "url": "https://github.com/thotorp/homey-nest-protect/issues"
   },
-  "source": "https://github.com/torp93/homey-nest-protect",
-  "support": "https://github.com/torp93/homey-nest-protect/issues",
+  "source": "https://github.com/thotorp/homey-nest-protect",
+  "support": "https://github.com/thotorp/homey-nest-protect/issues",
   "images": {
     "small": "/assets/images/small.png",
     "large": "/assets/images/large.png",
