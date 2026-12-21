@@ -2,6 +2,7 @@
 
 const Homey = require('homey');
 const { isStale } = require('../../lib/kryptonite');
+const { formatWhen } = require('../../lib/locale');
 
 // Hvor ofte sensoren sjekker om målingen har blitt for gammel. Nest sier ikke
 // fra når en sensor dør, så uten egen sjekk ville en sensor med flatt batteri
@@ -131,12 +132,7 @@ class TemperatureSensorDevice extends Homey.Device {
   }
 
   async _applyInfo(state) {
-    const when = state.lastUpdatedAt
-      ? new Date(state.lastUpdatedAt).toLocaleString(
-        this.homey.i18n.getLanguage() === 'no' ? 'nb-NO' : 'en-GB',
-        { dateStyle: 'short', timeStyle: 'short', timeZone: this.homey.clock.getTimezone() },
-      )
-      : '—';
+    const when = formatWhen(state.lastUpdatedAt, this.homey.i18n.getLanguage(), this.homey.clock.getTimezone());
 
     const wanted = {
       serial: state.id || '—',

@@ -3,6 +3,7 @@
 const Homey = require('homey');
 const { toCapabilities, warnings } = require('../../lib/topaz');
 const { capabilitiesFor } = require('../../lib/protect-config');
+const { formatWhen } = require('../../lib/locale');
 
 class ProtectDevice extends Homey.Device {
   async onInit() {
@@ -199,11 +200,7 @@ class ProtectDevice extends Homey.Device {
 
     // Lokal tid, ikke ISO. Denne leses av et menneske som vil vite om det var
     // nylig, ikke av en maskin.
-    const when = (iso) => (iso
-      ? new Date(iso).toLocaleString(this.homey.i18n.getLanguage() === 'no' ? 'nb-NO' : 'en-GB', {
-        dateStyle: 'short', timeStyle: 'short', timeZone: this.homey.clock.getTimezone(),
-      })
-      : '—');
+    const when = (iso) => formatWhen(iso, this.homey.i18n.getLanguage(), this.homey.clock.getTimezone());
 
     const wanted = {
       serial: state.id || '—',
