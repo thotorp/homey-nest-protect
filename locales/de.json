@@ -1,6 +1,6 @@
 {
   "error": {
-    "missingIssueToken": "Das Issue token fehlt. Kopiere es aus dem Browser, wie in den App-Einstellungen beschrieben. Nachdem home.nest.com am 25. Januar 2027 abgeschaltet wurde, reichen das Cookie und der Google Home-API-Schlüssel allein aus.",
+    "missingIssueToken": "Das Issue token fehlt. Kopiere es aus dem Browser, wie in den App-Einstellungen beschrieben. Sobald home.nest.com am 25. Januar 2027 abgeschaltet ist, reichen das Cookie und der Google-Home-API-Schlüssel allein aus.",
     "badIssueToken": "Das sieht nicht wie ein Nest-Issue-Token aus. Es muss mit https://accounts.google.com/o/oauth2/iframerpc beginnen und login_hint enthalten.",
     "missingCookie": "Das Cookie fehlt. Kopiere es aus dem Browser, wie in den App-Einstellungen beschrieben.",
     "badCookie": "Dieses Cookie enthält keinen __Secure-3PSID-Wert, und genau von dem hängt die Sitzung ab.",
@@ -12,7 +12,7 @@
     "deviceGone": "Dieses Gerät ist nicht mehr im Nest-Konto.",
     "noSensors": "Auf diesem Konto wurden keine Nest-Temperatursensoren gefunden.",
     "sensorStale": "Dieser Sensor hat sich seit mehreren Stunden nicht bei Nest gemeldet. Prüfe die Batterie.",
-    "badApiKey": "Das sieht nicht wie ein Google Home-API-Schlüssel aus. Er beginnt mit AIza und ist 39 Zeichen lang.",
+    "badApiKey": "Das sieht nicht wie ein Google-Home-API-Schlüssel aus. Er beginnt mit AIza und ist 39 Zeichen lang.",
     "badWebCookie": "Ohne Issue token muss das Cookie SAPISID enthalten. Kopiere es mit dem Einrichtungshelfer erneut von home.google.com."
   },
   "settings": {
@@ -63,15 +63,15 @@
     "addonStep4": "Schließe danach das Fenster, aber melde dich nicht bei Google ab und nutze Google in diesem Profil später nicht mehr. Eine Abmeldung beendet die Sitzung, und normales Surfen im selben Profil kann dazu führen, dass sie nicht mehr funktioniert.",
     "troubleTitle": "Das Add-on findet die Werte nicht?",
     "trouble1": "Klicke auf das Schild-Symbol ganz links in der Adressleiste und wähle Cookies und Website-Daten löschen. Das betrifft nur home.nest.com. Lade die Seite neu und melde dich an, falls du dazu aufgefordert wirst.",
-    "trouble2": "Lass den Verbesserten Schutz vor Aktivitätenverfolgung eingeschaltet. Schaltest du ihn aus, kann die Google-Anmeldung in einer Schleife hängen, statt zu helfen.",
+    "trouble2": "Lass den Verbesserten Schutz vor Aktivitätenverfolgung eingeschaltet. Ihn auszuschalten hilft nicht, sondern kann dazu führen, dass die Google-Anmeldung in einer Schleife hängen bleibt.",
     "manualTitle": "Ohne Add-on: Werte von Hand holen",
-    "manualNote": "Lass den Verbesserten Schutz vor Aktivitätenverfolgung eingeschaltet. Schaltest du ihn aus, kann die Google-Anmeldung in einer Schleife hängen, statt zu helfen.",
+    "manualNote": "Lass den Verbesserten Schutz vor Aktivitätenverfolgung eingeschaltet. Ihn auszuschalten hilft nicht, sondern kann dazu führen, dass die Google-Anmeldung in einer Schleife hängen bleibt.",
     "chromeTitle": "Warum nicht Chrome oder Edge?",
     "chromeText": "Sie wurden getestet und funktionieren dafür nicht. Seit 2026 binden sie deine Google-Anmeldung an den Sicherheitschip deines Computers, als Schutz vor Cookie-Diebstahl. Von dort kopierte Werte funktionieren nach etwa zweieinhalb Stunden nicht mehr, und keine App kann sie erneuern. Firefox macht das nicht. Safari auf dem Mac könnte auch funktionieren, ist aber nicht getestet.",
     "chromeWarn": "Diese Werte stammen aus Chrome oder Edge und funktionieren nach etwa zweieinhalb Stunden nicht mehr. Nutze stattdessen Firefox.",
-    "apiKey": "Google Home-API-Schlüssel (optional)",
-    "apiKeyHint": "Die App hat den öffentlichen API-Schlüssel von home.google.com eingebaut und erreicht damit Google Home allein mit dem Cookie, nachdem home.nest.com am 25. Januar 2027 abgeschaltet wird. Fülle dieses Feld nur aus, wenn die App meldet, dass Google Home den API-Schlüssel nicht akzeptiert hat; der Einrichtungshelfer kopiert dann einen frischen von home.google.com.",
-    "curlOkGoogle": "Cookie und Google Home-API-Schlüssel ausgefüllt. Teste jetzt die Verbindung.",
+    "apiKey": "Google-Home-API-Schlüssel (optional)",
+    "apiKeyHint": "Die App hat den öffentlichen API-Schlüssel von home.google.com eingebaut und erreicht damit Google Home allein mit dem Cookie, sobald home.nest.com am 25. Januar 2027 abgeschaltet ist. Fülle dieses Feld nur aus, wenn die App meldet, dass Google Home den API-Schlüssel nicht akzeptiert hat; der Einrichtungshelfer kopiert dann einen frischen von home.google.com.",
+    "curlOkGoogle": "Cookie und Google-Home-API-Schlüssel ausgefüllt. Teste jetzt die Verbindung.",
     "backendNest": "Daten von home.nest.com",
     "backendGoogleHome": "Daten von Google Home, angemeldet mit __via__",
     "viaToken": "Issue token",
@@ -109,15 +109,15 @@
     "addonStep4": "Schließe danach das Fenster, aber melde dich nicht bei Google ab und nutze Google in diesem Profil später nicht mehr. Eine Abmeldung beendet die Sitzung, und normales Surfen im selben Profil kann dazu führen, dass sie nicht mehr funktioniert.",
     "troubleTitle": "Das Add-on findet die Werte nicht?",
     "trouble1": "Klicke auf das Schild-Symbol ganz links in der Adressleiste und wähle Cookies und Website-Daten löschen. Das betrifft nur home.nest.com. Lade die Seite neu und melde dich an, falls du dazu aufgefordert wirst.",
-    "trouble2": "Lass den Verbesserten Schutz vor Aktivitätenverfolgung eingeschaltet. Schaltest du ihn aus, kann die Google-Anmeldung in einer Schleife hängen, statt zu helfen.",
+    "trouble2": "Lass den Verbesserten Schutz vor Aktivitätenverfolgung eingeschaltet. Ihn auszuschalten hilft nicht, sondern kann dazu führen, dass die Google-Anmeldung in einer Schleife hängen bleibt.",
     "manualTitle": "Ohne Add-on: Werte von Hand holen",
-    "manualNote": "Lass den Verbesserten Schutz vor Aktivitätenverfolgung eingeschaltet. Schaltest du ihn aus, kann die Google-Anmeldung in einer Schleife hängen, statt zu helfen.",
+    "manualNote": "Lass den Verbesserten Schutz vor Aktivitätenverfolgung eingeschaltet. Ihn auszuschalten hilft nicht, sondern kann dazu führen, dass die Google-Anmeldung in einer Schleife hängen bleibt.",
     "chromeTitle": "Warum nicht Chrome oder Edge?",
     "chromeText": "Sie wurden getestet und funktionieren dafür nicht. Seit 2026 binden sie deine Google-Anmeldung an den Sicherheitschip deines Computers, als Schutz vor Cookie-Diebstahl. Von dort kopierte Werte funktionieren nach etwa zweieinhalb Stunden nicht mehr, und keine App kann sie erneuern. Firefox macht das nicht. Safari auf dem Mac könnte auch funktionieren, ist aber nicht getestet.",
     "chromeWarn": "Diese Werte stammen aus Chrome oder Edge und funktionieren nach etwa zweieinhalb Stunden nicht mehr. Nutze stattdessen Firefox.",
-    "apiKey": "Google Home-API-Schlüssel (optional)",
-    "apiKeyHint": "Die App hat den öffentlichen API-Schlüssel von home.google.com eingebaut und erreicht damit Google Home allein mit dem Cookie, nachdem home.nest.com am 25. Januar 2027 abgeschaltet wird. Fülle dieses Feld nur aus, wenn die App meldet, dass Google Home den API-Schlüssel nicht akzeptiert hat; der Einrichtungshelfer kopiert dann einen frischen von home.google.com.",
-    "curlOkGoogle": "Cookie und Google Home-API-Schlüssel ausgefüllt. Teste jetzt die Verbindung.",
+    "apiKey": "Google-Home-API-Schlüssel (optional)",
+    "apiKeyHint": "Die App hat den öffentlichen API-Schlüssel von home.google.com eingebaut und erreicht damit Google Home allein mit dem Cookie, sobald home.nest.com am 25. Januar 2027 abgeschaltet ist. Fülle dieses Feld nur aus, wenn die App meldet, dass Google Home den API-Schlüssel nicht akzeptiert hat; der Einrichtungshelfer kopiert dann einen frischen von home.google.com.",
+    "curlOkGoogle": "Cookie und Google-Home-API-Schlüssel ausgefüllt. Teste jetzt die Verbindung.",
     "apiKeyPlaceholder": "Eingebaut. Leer lassen."
   }
 }
